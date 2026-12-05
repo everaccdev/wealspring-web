@@ -44,7 +44,7 @@ const PAID_DECKS = [
   { id: 'language-of-flowers', name: 'The Language of Flowers', expansions: [] },
   { id: 'love-connection', name: 'Love & Connection', expansions: [] },
   { id: 'shadow-garden', name: 'Shadow Garden', expansions: [] },
-  { id: 'norse', name: 'Norse Mythology', expansions: [] },
+  { id: 'norse', name: 'The Nine Realms', expansions: [] },
 ];
 const FREE_DECK_EXPANSIONS = [
   { deck: { id: 'saints', name: 'Catholic Saints' }, id: 'hidden-light', name: 'Hidden Light' },

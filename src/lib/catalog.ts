@@ -176,7 +176,7 @@ export const DECKS: Deck[] = [
     expansions: [],
   },
   {
-    id: "norse", name: "Norse Mythology", subtitle: "The gods, the nine realms and the World Tree", cards: 41,
+    id: "norse", name: "The Nine Realms", subtitle: "Norse gods, realms and lore", cards: 41,
     cover: back("norse"), samples: thumbs("norse", ["odin", "freyja", "yggdrasil"]),
     free: false, lookupKey: "deck_norse",
     expansions: [],
