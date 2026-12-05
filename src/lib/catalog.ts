@@ -164,7 +164,7 @@ export const DECKS: Deck[] = [
     expansions: [],
   },
   {
-    id: "love-connection", name: "Love & Connection", subtitle: "The ways we love and are loved", cards: 37,
+    id: "love-connection", name: "Love & Connection", subtitle: "The ways we love and are loved", cards: 36,
     cover: back("love-connection"), samples: thumbs("love-connection", ["the_open_heart", "trust", "tenderness"]),
     free: false, lookupKey: "deck_love_connection",
     expansions: [],
