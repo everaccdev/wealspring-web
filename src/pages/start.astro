@@ -3,8 +3,9 @@
 // in a first draw. One job: open the free web app. The button comes first;
 // for those who keep scrolling, the page follows the feeling, like Whisp's
 // /get and /start: the question you've been carrying → what happens when
-// you draw → the decks that come free → keeping it → what's free and what
-// Founders adds → questions → one last invitation.
+// you draw → the decks that come free → keeping it → what's free (founders
+// is a quiet link, so the page keeps one goal) → questions → one last
+// invitation.
 //
 // Truth rules, as on the homepage: card art is the app's own; mood images
 // are decorative (alt=""); no app screens until real ones exist; counts come
@@ -129,20 +130,15 @@ const faqs = [
     </div>
   </section>
 
-  <!-- FREE AND FOUNDERS -->
+  <!-- WHAT'S FREE (one goal: the first draw; founders is a quiet link) -->
   <section class="s-section">
     <div class="container narrow">
-      <div class="s-tiers">
-        <div class="s-tier s-tier--lit">
-          <h3>Free</h3>
-          <p>{cap(word(freeDecks.length))} decks, {freeCards} cards. A few readings each day, the same quality as anyone’s. Your journal, kept.</p>
-          <a href={appUrl('start_tiers')} class="btn btn-primary" data-analytics="start_tiers_open_app">Start free</a>
-        </div>
-        <div class="s-tier">
-          <h3>Founders</h3>
-          <p>Every deck and expansion, as many readings as you need, and Go deeper on any card. For when Wealspring has become part of your days.</p>
-          <a href="/founders" class="btn btn-outline">About founders</a>
-        </div>
+      <div class="s-tier s-tier--lit s-free">
+        <span class="section-label center">What’s free</span>
+        <h2 class="title">Everything you need<br /><em>for your first draw.</em></h2>
+        <p>{cap(word(freeDecks.length))} decks, {freeCards} cards. A few readings each day, the same quality as anyone’s. Your journal, kept. Nothing to download, no card to enter.</p>
+        <a href={appUrl('start_tiers')} class="btn btn-primary s-cta" data-analytics="start_tiers_open_app">Draw your first card, free</a>
+        <p class="s-small">Want every deck and as many readings as you need? <a class="inline-link" href="/founders" data-analytics="start_founders_link">About founders</a></p>
       </div>
     </div>
   </section>
@@ -245,6 +241,9 @@ const faqs = [
   .s-tier--lit { border-color: rgba(234, 193, 124, 0.45); box-shadow: 0 0 40px rgba(206, 166, 54, 0.12); }
   .s-tier h3 { font-size: 1.6rem; font-weight: 400; color: var(--cream); }
   .s-tier p { color: var(--cream-dim); flex: 1; }
+  .s-free { align-items: center; text-align: center; padding: 40px 28px; }
+  .s-free .title { margin: 6px 0 4px; }
+  .s-free p { max-width: 520px; }
 
   .s-faq { border-top: 1px solid rgba(234, 193, 124, 0.14); padding: 18px 0; }
   .s-faq:last-of-type { border-bottom: 1px solid rgba(234, 193, 124, 0.14); }
