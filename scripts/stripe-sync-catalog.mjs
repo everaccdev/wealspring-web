@@ -34,6 +34,9 @@ const PAID_DECKS = [
     { id: 'desert-canyon', name: 'Desert & Canyon' },
     { id: 'woodlands-backyards', name: 'Woodlands & Backyards' },
     { id: 'mountains-high-country', name: 'Mountains & High Country' },
+    { id: 'ocean-tide', name: 'Ocean & Tide' },
+    { id: 'after-dark', name: 'After Dark' },
+    { id: 'small-wonders', name: 'Small Wonders' },
   ] },
   { id: 'crystals-stones', name: 'Crystals & Stones', expansions: [{ id: 'hidden-treasures', name: 'Hidden Treasures' }] },
   { id: 'sacred-messengers', name: 'Angels & Sacred Messengers', expansions: [] },
@@ -41,6 +44,7 @@ const PAID_DECKS = [
   { id: 'language-of-flowers', name: 'The Language of Flowers', expansions: [] },
   { id: 'love-connection', name: 'Love & Connection', expansions: [] },
   { id: 'shadow-garden', name: 'Shadow Garden', expansions: [] },
+  { id: 'norse', name: 'Norse Mythology', expansions: [] },
 ];
 const FREE_DECK_EXPANSIONS = [
   { deck: { id: 'saints', name: 'Catholic Saints' }, id: 'hidden-light', name: 'Hidden Light' },
