@@ -91,6 +91,7 @@ const faqs = [
     link: { href: BILLING_PORTAL_URL, text: 'Manage or cancel your subscription', after: ' with the email you checked out with.' },
   },
 ];
+import { appUrl } from '../lib/app';
 ---
 
 <Base>
@@ -105,13 +106,15 @@ const faqs = [
         <h1>Bring a question.<br /><em>Draw a card.</em></h1>
         <p class="hero-lead">Life is always speaking. Wealspring gives you a quiet moment to listen: a card from the saints, the tarot, the stars or the archetypes, and a reading written for the question you brought.</p>
         <div class="ctas">
-          <a href="/founders" class="btn btn-primary">Become a founder</a>
+          <a href={appUrl('home_hero')} class="btn btn-primary" data-analytics="home_hero_start_free">Draw your first card, free</a>
           <a href="/decks" class="btn btn-outline">See the decks</a>
         </div>
         <p class="hero-meta">
-          <span>Coming soon to iPhone</span>
+          <span>Free in your browser</span>
           <span aria-hidden="true">·</span>
           <span>{cap(word(freeDecks.length))} decks free</span>
+          <span aria-hidden="true">·</span>
+          <span>Coming soon to iPhone</span>
           <span class="spots" data-spots hidden></span>
         </p>
       </div>
@@ -226,7 +229,7 @@ const faqs = [
           ))}
         </ul>
         <a href="/founders" class="btn btn-primary">Become a founder</a>
-        <p class="fine">Not ready? {cap(word(freeDecks.length))} decks are free, and free readers get the same quality of reading, a few each day.</p>
+        <p class="fine">Not ready? <a class="inline-link" href={appUrl('home_founders_free')}>Start free</a>: {cap(word(freeDecks.length))} decks are free, and free readers get the same quality of reading, a few each day.</p>
       </div>
     </div>
   </section>
@@ -253,9 +256,10 @@ const faqs = [
     <div class="container">
       <h2 class="title">Life is always speaking.<br /><em>Bring it a question.</em></h2>
       <div class="ctas center-row">
-        <a href="/founders" class="btn btn-primary">Become a founder</a>
-        <a href="/decks" class="btn btn-outline">See the decks</a>
+        <a href={appUrl('home_close')} class="btn btn-primary" data-analytics="home_close_start_free">Draw your first card, free</a>
+        <a href="/founders" class="btn btn-outline">Become a founder</a>
       </div>
+      <p class="close-note">Free in your browser on any phone or computer. Add it to your home screen and it opens like an app.</p>
     </div>
   </section>
 </Base>
@@ -391,6 +395,7 @@ const faqs = [
   /* Close */
   .close { padding: calc(var(--section-pad) * 1.1) 0; overflow: hidden; text-align: center; }
   .close .ctas { margin-top: 32px; }
+  .close-note { margin-top: 16px; font-size: 0.9rem; color: var(--cream-dim, rgba(245,238,220,0.7)); }
 
   @media (max-width: 1100px) {
     .deck-wall li { width: calc((100% - 3 * 16px) / 4); }
