@@ -67,6 +67,22 @@ const fan = [featured[1], featured[0]].filter(Boolean) as Card[];
             {data.usesReversals && <li>Reversals optional</li>}
           </ul>
 
+          {expansions.length > 0 && (
+            <nav class="exp-strip" aria-label={`${data.name} expansions`}>
+              <span class="exp-strip-label">{expansions.length === 1 ? 'Expansion' : 'Expansions'}</span>
+              <ul>
+                {expansions.map((x) => (
+                  <li>
+                    <a href={`#${x.id}`}>
+                      <img src={x.cardBackUrl} alt="" width="40" height="66" loading="lazy" />
+                      <span><strong>{x.name}</strong><em>{plural(x.cards.length, 'card')}{x.price && ` · ${x.price.amount}`}</em></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
           <div class="buy-box">
             {data.free ? (
               <>
@@ -103,7 +119,7 @@ const fan = [featured[1], featured[0]].filter(Boolean) as Card[];
 
       <section class="block">
         <h2>What’s inside</h2>
-        <p class="block-lead">{plural(base.length, 'card')}{groups.length > 0 && `, in ${plural(groups.length, 'category', 'categories')}`}. Tap any card to see it larger.</p>
+        <p class="block-lead">{plural(base.length, 'card')}{groups.length > 0 && `, in ${plural(groups.length, 'category', 'categories')}`}. Tap any card to see it larger.{expansions.length > 0 && <> Plus <a class="inline-link" href="#expansions">{plural(expansions.length, 'expansion')}</a> below.</>}</p>
         {groups.length > 1 && (
           <div class="chips" role="group" aria-label="Show cards by category">
             <button type="button" class="chip active" data-group="">All</button>
@@ -121,24 +137,8 @@ const fan = [featured[1], featured[0]].filter(Boolean) as Card[];
         </div>
       </section>
 
-      <section class="block two">
-        <div>
-          <h2>Behind the deck</h2>
-          <p class="prose">{data.history}</p>
-        </div>
-        <div>
-          <h2>How a draw works</h2>
-          <ol class="steps">
-            <li><strong>Bring a question,</strong> or none at all.</li>
-            <li><strong>Draw a card</strong> from {data.name}, upright or reversed, or let Wealspring draw from all your decks.</li>
-            <li><strong>Receive its message:</strong> what the card means, read like an oracle card through this deck, and a short reflection on what it might hold for your question.</li>
-            <li><strong>Keep it.</strong> Every draw is saved to your journal, and your collection grows as cards come to you.</li>
-          </ol>
-        </div>
-      </section>
-
       {expansions.length > 0 && (
-        <section class="block">
+        <section class="block" id="expansions">
           <h2>{expansions.length === 1 ? 'Its expansion' : 'Its expansions'}</h2>
           <p class="block-lead">An expansion adds its cards to {data.name}{!data.free && ', so it needs the deck (or buy the deck complete)'}. Each is yours to keep.</p>
           {expansions.map((x) => (
@@ -175,6 +175,22 @@ const fan = [featured[1], featured[0]].filter(Boolean) as Card[];
           )}
         </section>
       )}
+
+      <section class="block two">
+        <div>
+          <h2>Behind the deck</h2>
+          <p class="prose">{data.history}</p>
+        </div>
+        <div>
+          <h2>How a draw works</h2>
+          <ol class="steps">
+            <li><strong>Bring a question,</strong> or none at all.</li>
+            <li><strong>Draw a card</strong> from {data.name}, upright or reversed, or let Wealspring draw from all your decks.</li>
+            <li><strong>Receive its message:</strong> what the card means, read like an oracle card through this deck, and a short reflection on what it might hold for your question.</li>
+            <li><strong>Keep it.</strong> Every draw is saved to your journal, and your collection grows as cards come to you.</li>
+          </ol>
+        </div>
+      </section>
 
       {!data.free && (
         <section class="block">
@@ -315,6 +331,17 @@ const fan = [featured[1], featured[0]].filter(Boolean) as Card[];
   .facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 18px 0 0; padding: 0; }
   .facts li { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-light); border: 1px solid rgba(234, 193, 124, 0.35); border-radius: 999px; padding: 6px 12px; }
 
+  .exp-strip { margin-top: 22px; }
+  .exp-strip-label { display: block; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cream-dim); margin-bottom: 10px; }
+  .exp-strip ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .exp-strip a { display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 7px; border-radius: 10px; border: 1px solid rgba(234, 193, 124, 0.22); background: rgba(255, 255, 255, 0.03); color: var(--cream); text-decoration: none; transition: border-color 0.2s ease, background 0.2s ease; }
+  .exp-strip a:hover, .exp-strip a:focus-visible { border-color: rgba(234, 193, 124, 0.6); background: rgba(234, 193, 124, 0.08); }
+  .exp-strip img { width: 32px; height: auto; aspect-ratio: var(--aspect); object-fit: cover; border-radius: 4px; flex: 0 0 auto; }
+  .exp-strip strong { display: block; font-weight: 500; font-size: 0.92rem; line-height: 1.25; }
+  .exp-strip em { display: block; font-style: normal; font-size: 0.78rem; color: var(--cream-dim); }
+  .inline-link { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
+  #expansions { scroll-margin-top: 110px; }
+  @media (prefers-reduced-motion: no-preference) { :global(html) { scroll-behavior: smooth; } }
   .buy-box { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
   .buy-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(234, 193, 124, 0.3); background: rgba(255, 255, 255, 0.03); }
   .buy-row.complete { background: rgba(234, 193, 124, 0.07); border-color: rgba(234, 193, 124, 0.45); }
