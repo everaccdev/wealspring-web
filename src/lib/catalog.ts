@@ -181,6 +181,12 @@ export const DECKS: Deck[] = [
     free: false, lookupKey: "deck_norse",
     expansions: [],
   },
+  {
+    id: "trees-forests", name: "Trees & Forests", subtitle: "What the trees have long stood for", cards: 44,
+    cover: back("trees-forests"), samples: thumbs("trees-forests", ["oak", "birch", "ginkgo"]),
+    free: false, lookupKey: "deck_trees_forests",
+    expansions: [],
+  },
 ];
 
 export const deckById = (id: string) => DECKS.find((d) => d.id === id) || null;

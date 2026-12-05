@@ -51,7 +51,7 @@ const freeDecks = (DECKS_DATA as any[]).filter((d) => d.free);
 const freeCards = freeDecks.reduce((n, d) => n + d.cards.filter((c: Card) => !c.expansion).length, 0);
 const premiumCards = (DECKS_DATA as any[]).reduce(
   (n, d) => n + (d.free ? d.cards.filter((c: Card) => c.expansion).length : d.cards.length), 0);
-const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const word = (n: number) => words[n] ?? String(n);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -393,7 +393,7 @@ const faqs = [
   .close .ctas { margin-top: 32px; }
 
   @media (max-width: 1100px) {
-    .deck-wall li { width: calc((100% - 4 * 16px) / 5); }
+    .deck-wall li { width: calc((100% - 3 * 16px) / 4); }
   }
   @media (max-width: 900px) {
     .hero { min-height: 0; padding: 120px 0 56px; }
