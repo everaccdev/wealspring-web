@@ -80,8 +80,8 @@ export const DECKS: Deck[] = [
     cover: back("saints"), samples: thumbs("saints", ["saint_francis_with_birds_and_wolf", "saint_therese_among_the_roses", "joan_of_arc_with_sacred_standard"]),
     free: true,
     expansions: [
-      { id: "hidden-light", name: "Hidden Light", subtitle: "Saint Martin of Tours, Saint Mechthild and Saint Pio", cards: 3,
-        cover: back("saints", "hidden-light"), samples: thumbs("saints", ["saint_martin_of_tours", "saint_mechthild", "saint_pio"]), lookupKey: "expansion_hidden_light" },
+      { id: "hidden-light", name: "Hidden Light", subtitle: "Eighteen more saints: mystics, desert hermits and quiet servants", cards: 18,
+        cover: back("saints", "hidden-light"), samples: thumbs("saints", ["saint_pio", "saint_joseph_of_cupertino", "saint_zita_of_lucca"]), lookupKey: "expansion_hidden_light" },
     ],
   },
   {
