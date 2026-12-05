@@ -1,0 +1,269 @@
+---
+// /start — the start-free landing page, for ads and links that should end
+// in a first draw. One job: open the free web app. The button comes first;
+// for those who keep scrolling, the page follows the feeling, like Whisp's
+// /get and /start: the question you've been carrying → what happens when
+// you draw → the decks that come free → keeping it → what's free and what
+// Founders adds → questions → one last invitation.
+//
+// Truth rules, as on the homepage: card art is the app's own; mood images
+// are decorative (alt=""); no app screens until real ones exist; counts come
+// from src/data/decks.json, never typed in.
+export const prerender = true;
+import Base from '../layouts/Base.astro';
+import DECKS_DATA from '../data/decks.json';
+import { appUrl } from '../lib/app';
+
+type Card = { id: string; name: string; thumb: string | null; expansion: string | null };
+const all = DECKS_DATA as any[];
+const freeDecks = all.filter((d) => d.free).map((d) => {
+  const card = (d.cards as Card[]).find((c) => c.id === d.featured?.[0]) ?? (d.cards as Card[])[0];
+  return { id: d.id as string, name: d.name as string, card };
+});
+const freeCards = all.filter((d) => d.free).reduce((n, d) => n + d.cards.filter((c: Card) => !c.expansion).length, 0);
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
+const word = (n: number) => words[n] ?? String(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const carrying = [
+  'The decision you keep circling.',
+  'The person you can’t stop thinking about.',
+  'The quiet sense that something is shifting.',
+];
+
+const steps = [
+  { n: 'I', title: 'Bring your question.', body: 'Or none at all. Write a line about what’s on your mind, and choose a deck, or let Wealspring draw from all of yours.', img: '/images/home/q-compass.webp', alt: '' },
+  { n: 'II', title: 'Draw a card.', body: 'From the saints, the tarot, the stars, the archetypes and more. It may come upright or reversed.', img: '/images/home/card-saint-francis.webp', alt: 'Saint Francis of Assisi, a card from Wealspring’s Catholic Saints deck.' },
+  { n: 'III', title: 'Receive its message.', body: 'What the card means, read through its deck, and a short reflection written for the question you brought.', img: '/images/home/q-clarity.webp', alt: '' },
+];
+
+const faqs = [
+  { q: 'Is it really free?', a: `Yes. ${cap(word(freeDecks.length))} decks come free, ${freeCards} cards, and free readers get the same quality of reading, a few each day. There’s nothing to download and no card to enter.` },
+  { q: 'Do I need to know tarot?', a: 'No. Choose the deck that speaks your language: the saints, the stars, Jung’s archetypes, the Hindu deities, or tarot. Each card comes with its message, and a reflection on your question.' },
+  { q: 'Is there an app?', a: 'Wealspring runs in your browser on any phone or computer. Add it to your home screen and it opens like an app. An iPhone app is coming soon.' },
+  { q: 'Does it tell the future?', a: 'No. A card is a way of looking at your question, not a prediction. The reading offers things to notice and possibilities, and leaves the meaning to you.' },
+];
+---
+
+<Base
+  title="Bring the question you’ve been carrying · Wealspring"
+  description="Draw a card from the saints, the tarot, the stars or the archetypes, and receive a reading written for your question. Free in your browser."
+>
+  <!-- HOOK -->
+  <section class="s-hero">
+    <div class="bg" aria-hidden="true">
+      <img src="/images/home/draw-dusk-1600.webp" srcset="/images/home/draw-dusk-900.webp 900w, /images/home/draw-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" style="object-position: 70% 60%" />
+    </div>
+    <div class="container s-hero-grid">
+      <div class="s-hero-copy">
+        <span class="section-label">A quiet place to ask</span>
+        <h1>Bring the question you’ve been carrying.<br /><em>Draw a card.</em></h1>
+        <p class="s-lead">A card from the saints, the tarot, the stars or the archetypes, and a reading written for the question you brought.</p>
+        <a href={appUrl('start_hero')} class="btn btn-primary s-cta" data-analytics="start_hero_open_app">Draw your first card, free</a>
+        <p class="s-meta">Free in your browser · Nothing to download · {cap(word(freeDecks.length))} decks free</p>
+      </div>
+      <div class="s-fan" role="img" aria-label="Three Wealspring cards: The High Priestess, Saint Francis of Assisi, and The Unexpected Visitor">
+        <img class="s-card s-l" src="/images/home/card-high-priestess.webp" width="380" height="646" alt="" />
+        <img class="s-card s-r" src="/images/home/card-unexpected-visitor.webp" width="380" height="631" alt="" />
+        <img class="s-card s-c" src="/images/home/card-saint-francis.webp" width="380" height="631" alt="" />
+      </div>
+    </div>
+  </section>
+
+  <!-- THE QUESTION YOU'RE CARRYING -->
+  <section class="s-band">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/tree-night-1524.webp" srcset="/images/home/tree-night-900.webp 900w, /images/home/tree-night-1524.webp 1524w" sizes="100vw" alt="" width="1524" height="500" loading="lazy" decoding="async" />
+    </div>
+    <div class="container narrow">
+      <span class="section-label center">You know the one</span>
+      <ul class="s-carry">
+        {carrying.map((l) => <li>{l}</li>)}
+      </ul>
+      <p class="s-turn">You don’t always need an answer. Sometimes you need to see the question in a new light.</p>
+    </div>
+  </section>
+
+  <!-- WHAT HAPPENS WHEN YOU DRAW -->
+  <section class="s-section">
+    <div class="container">
+      <span class="section-label center">What happens when you draw</span>
+      <h2 class="title">A quiet moment,<br /><em>and a card that meets you there.</em></h2>
+      <ol class="s-steps">
+        {steps.map((st) => (
+          <li class="s-step">
+            <img src={st.img} alt={st.alt} loading="lazy" decoding="async" />
+            <span class="s-step-n" aria-hidden="true">{st.n}</span>
+            <h3>{st.title}</h3>
+            <p>{st.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="center"><a href={appUrl('start_steps')} class="btn btn-primary" data-analytics="start_steps_open_app">Try it now, free</a></p>
+    </div>
+  </section>
+
+  <!-- FREE DECKS -->
+  <section class="s-section s-decks">
+    <div class="container">
+      <span class="section-label center">{cap(word(freeDecks.length))} decks, free</span>
+      <h2 class="title">Every tradition.<br /><em>Including yours.</em></h2>
+      <ul class="s-deck-row">
+        {freeDecks.map((d) => (
+          <li>
+            {d.card?.thumb && <img src={d.card.thumb} alt={`${d.card.name}, from ${d.name}`} width="180" height="299" loading="lazy" decoding="async" />}
+            <span>{d.name}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="s-small center">{freeCards} cards to start with. More decks, from crystals to the Norse gods, when you want them. <a class="inline-link" href="/decks">See them all</a></p>
+    </div>
+  </section>
+
+  <!-- KEEP IT -->
+  <section class="s-section">
+    <div class="container narrow center">
+      <span class="section-label center">Your journal</span>
+      <h2 class="title">Every question is kept.<br /><em>See what keeps coming back.</em></h2>
+      <p class="s-text">Each draw is saved with what was on your mind, so you can look back at what you’ve been carrying and how it has changed. If you use <a class="inline-link" href="https://getwhisp.app" target="_blank" rel="noopener">Whisp</a>, any card can go to your Whisp journal in one tap.</p>
+    </div>
+  </section>
+
+  <!-- FREE AND FOUNDERS -->
+  <section class="s-section">
+    <div class="container narrow">
+      <div class="s-tiers">
+        <div class="s-tier s-tier--lit">
+          <h3>Free</h3>
+          <p>{cap(word(freeDecks.length))} decks, {freeCards} cards. A few readings each day, the same quality as anyone’s. Your journal, kept.</p>
+          <a href={appUrl('start_tiers')} class="btn btn-primary" data-analytics="start_tiers_open_app">Start free</a>
+        </div>
+        <div class="s-tier">
+          <h3>Founders</h3>
+          <p>Every deck and expansion, as many readings as you need, and Go deeper on any card. For when Wealspring has become part of your days.</p>
+          <a href="/founders" class="btn btn-outline">About founders</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section class="s-section">
+    <div class="container narrow">
+      <h2 class="title">What people ask</h2>
+      {faqs.map((f) => (
+        <details class="s-faq">
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- ONE LAST INVITATION -->
+  <section class="s-band s-close">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/spread-dusk-1600.webp" srcset="/images/home/spread-dusk-900.webp 900w, /images/home/spread-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: center 60%" />
+    </div>
+    <div class="container narrow center">
+      <h2 class="title">Life is always speaking.<br /><em>Bring it a question.</em></h2>
+      <a href={appUrl('start_close')} class="btn btn-primary s-cta" data-analytics="start_close_open_app">Draw your first card, free</a>
+      <p class="s-small">Free in your browser on any phone or computer. Add it to your home screen and it opens like an app.</p>
+    </div>
+  </section>
+
+  <!-- Phones: the button stays within reach once the hero has scrolled away. -->
+  <div class="s-sticky" data-sticky hidden>
+    <a href={appUrl('start_sticky')} class="btn btn-primary" data-analytics="start_sticky_open_app">Draw your first card, free</a>
+  </div>
+</Base>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-sticky]');
+  const hero = document.querySelector('.s-hero');
+  const close = document.querySelector('.s-close');
+  if (bar && hero && close && 'IntersectionObserver' in window) {
+    bar.hidden = false;
+    let past = false;
+    let closing = false;
+    const update = () => bar.classList.toggle('on', past && !closing);
+    new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; update(); }).observe(hero);
+    new IntersectionObserver(([e]) => { closing = e.isIntersecting; update(); }).observe(close);
+  }
+</script>
+
+<style>
+  /* Shared with the homepage's own scoped styles. */
+  .center { text-align: center; display: block; }
+  .narrow { max-width: 760px; }
+  .title { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 300; color: var(--cream); text-align: center; margin: 14px 0 0; }
+  .title em { font-style: italic; color: var(--gold-light); }
+  .s-close .btn { display: inline-block; }
+  .bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+  .bg img { width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+  .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 16, 32, 0.55), rgba(10, 16, 32, 0.92)); }
+  .s-hero, .s-band { position: relative; isolation: isolate; overflow: hidden; }
+  .s-hero > .container, .s-band > .container { position: relative; z-index: 1; }
+
+  .s-hero { min-height: 92vh; display: flex; align-items: center; padding: 130px 0 70px; }
+  .s-hero-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; width: 100%; }
+  .s-hero-copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+  .s-hero h1 { font-size: clamp(2.4rem, 5.6vw, 4.4rem); font-weight: 300; color: var(--cream); line-height: 1.1; }
+  .s-hero h1 em { font-style: italic; color: var(--gold-light); }
+  .s-lead { font-family: var(--font-heading); font-style: italic; font-size: clamp(1.15rem, 2vw, 1.4rem); color: var(--cream); opacity: 0.88; max-width: 520px; line-height: 1.6; }
+  .s-meta { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  .s-cta { font-size: 0.95rem; padding: 18px 34px; }
+  .s-fan { position: relative; height: 460px; }
+  .s-card { position: absolute; top: 50%; left: 50%; width: 220px; height: auto; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(234, 193, 124, 0.25); }
+  .s-l { transform: translate(-112%, -46%) rotate(-11deg); }
+  .s-r { transform: translate(12%, -46%) rotate(11deg); }
+  .s-c { transform: translate(-50%, -54%); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(206, 166, 54, 0.25), 0 0 0 1px rgba(234, 193, 124, 0.4); }
+
+  .s-band { padding: var(--section-pad) 0; }
+  .s-carry { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-direction: column; gap: 16px; text-align: center; }
+  .s-carry li { font-family: var(--font-heading); font-size: clamp(1.5rem, 3.6vw, 2.1rem); color: var(--cream); line-height: 1.35; text-wrap: balance; }
+  .s-turn { margin-top: 34px; text-align: center; font-family: var(--font-heading); font-style: italic; font-size: clamp(1.25rem, 2.6vw, 1.6rem); color: var(--gold-light); line-height: 1.5; text-wrap: balance; }
+
+  .s-section { padding: calc(var(--section-pad) * 0.8) 0; }
+  .s-steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin: 48px 0 40px; }
+  .s-step { display: flex; flex-direction: column; gap: 10px; padding: 0 0 26px; border-radius: 14px; overflow: hidden; background: rgba(10, 16, 32, 0.6); border: 1px solid rgba(234, 193, 124, 0.16); }
+  .s-step img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .s-step-n, .s-step h3, .s-step p { padding: 0 24px; }
+  .s-step-n { font-family: var(--font-display); color: var(--gold-light); letter-spacing: 0.2em; margin-top: 8px; }
+  .s-step h3 { font-size: 1.5rem; font-weight: 400; color: var(--cream); }
+  .s-step p { color: var(--cream-dim); }
+
+  .s-deck-row { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 44px 0 28px; }
+  .s-deck-row li { width: 140px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .s-deck-row img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(234, 193, 124, 0.2); }
+  .s-deck-row span { font-size: 0.85rem; color: var(--cream); }
+  .s-small { font-size: 0.92rem; color: var(--cream-dim); margin-top: 14px; }
+  .s-text { color: var(--cream-dim); line-height: 1.8; margin-top: 20px; }
+
+  .s-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .s-tier { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 28px; border-radius: 14px; border: 1px solid rgba(234, 193, 124, 0.16); background: rgba(10, 16, 32, 0.6); }
+  .s-tier--lit { border-color: rgba(234, 193, 124, 0.45); box-shadow: 0 0 40px rgba(206, 166, 54, 0.12); }
+  .s-tier h3 { font-size: 1.6rem; font-weight: 400; color: var(--cream); }
+  .s-tier p { color: var(--cream-dim); flex: 1; }
+
+  .s-faq { border-top: 1px solid rgba(234, 193, 124, 0.14); padding: 18px 0; }
+  .s-faq:last-of-type { border-bottom: 1px solid rgba(234, 193, 124, 0.14); }
+  .s-faq summary { cursor: pointer; color: var(--cream); font-size: 1.05rem; }
+  .s-faq p { color: var(--cream-dim); margin-top: 10px; line-height: 1.7; }
+  .s-close .title { margin-bottom: 28px; }
+  .s-section .narrow > .title:first-child { margin-bottom: 24px; }
+
+  .s-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(10, 16, 32, 0.94); border-top: 1px solid rgba(234, 193, 124, 0.2); transform: translateY(110%); transition: transform 0.3s ease; display: flex; }
+  .s-sticky.on { transform: none; }
+  .s-sticky .btn { flex: 1; text-align: center; }
+  @media (min-width: 900px) { .s-sticky { display: none; } }
+
+  @media (max-width: 899px) {
+    .s-hero { min-height: auto; padding: 110px 0 40px; }
+    .s-hero-grid { grid-template-columns: 1fr; gap: 28px; }
+    .s-fan { height: 340px; }
+    .s-card { width: 160px; }
+    .s-steps { grid-template-columns: 1fr; }
+    .s-tiers { grid-template-columns: 1fr; }
+  }
+</style>
