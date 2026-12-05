@@ -45,6 +45,13 @@ export const POST: APIRoute = async ({ request, site }) => {
   const email = typeof body?.email === 'string' && body.email.includes('@') ? body.email.trim().slice(0, 200) : undefined;
   const uid = typeof body?.uid === 'string' && body.uid.trim() ? body.uid.trim().slice(0, 128) : undefined;
   const base = site?.origin ?? new URL(request.url).origin;
+  // Campaign tags from the founders page link (utm_source, utm_medium,
+  // utm_campaign, utm_content): letters, digits, - and _ only, 100 characters.
+  const utm: Record<string, string> = {};
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+    const v = body?.utm?.[k];
+    if (typeof v === 'string' && /^[\w-]{1,100}$/.test(v)) utm[k] = v;
+  }
 
   try {
     if (body?.kind === 'founders') {
@@ -71,8 +78,8 @@ export const POST: APIRoute = async ({ request, site }) => {
       // Wealspring alone keeps the older app tag too, which Whisp's webhook
       // also reads; the bundle carries only apps, naming both.
       const meta = product === 'bundle'
-        ? { apps: BUNDLE_APPS, kind: 'founders', plan, ...(uid && { uid }) }
-        : { app: APP, apps: APP, kind: 'founders', plan, ...(uid && { uid }) };
+        ? { apps: BUNDLE_APPS, kind: 'founders', plan, ...(uid && { uid }), ...utm }
+        : { app: APP, apps: APP, kind: 'founders', plan, ...(uid && { uid }), ...utm };
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer_email: email,

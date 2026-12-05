@@ -121,6 +121,21 @@ const benefits = [
       btn.addEventListener('click', () => { product = btn.dataset.product!; choose('.product', btn); render(); });
     });
 
+    // Links can open on a product (?product=bundle, from Whisp's /bundle and
+    // the Cyber Month emails) and carry utm_* tags, which go on the Stripe
+    // session so a purchase can be traced to the email or ad it came from.
+    const params = new URLSearchParams(location.search);
+    const wanted = params.get('product');
+    const wantedBtn = wanted && products[wanted]
+      ? document.querySelector<HTMLButtonElement>(`.product[data-product="${wanted}"]`)
+      : null;
+    if (wantedBtn) wantedBtn.click();
+    const utm: Record<string, string> = {};
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      const v = params.get(k);
+      if (v) utm[k] = v.slice(0, 100);
+    }
+
     const form = document.getElementById('checkout-form') as HTMLFormElement;
     const error = document.getElementById('error')!;
     const submit = document.getElementById('submit') as HTMLButtonElement;
@@ -133,7 +148,7 @@ const benefits = [
         const res = await fetch('/api/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind: 'founders', product, plan }),
+          body: JSON.stringify({ kind: 'founders', product, plan, utm }),
         });
         const data = await res.json();
         if (data.url) { location.href = data.url; return; }

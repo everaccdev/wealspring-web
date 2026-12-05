@@ -1,0 +1,84 @@
+---
+export const prerender = true;
+import Base from '../layouts/Base.astro';
+const updated = 'December 5, 2026';
+---
+
+<Base
+  title="Privacy Policy — Wealspring"
+  description="What Wealspring keeps, what it sends where, and the choices you have."
+>
+  <div class="page-hero">
+    <div class="container">
+      <span class="section-label">Legal</span>
+      <h1>Privacy Policy</h1>
+      <p class="page-meta">Last updated: {updated}</p>
+    </div>
+  </div>
+
+  <div class="container legal-body">
+    <div class="legal-content">
+
+      <p class="lead">The questions you bring are yours. Here is what Wealspring keeps, where it goes, and how to change it.</p>
+      <p>Wealspring is made by Eyes Wide Wellness LLC, which also makes Whisp. "We" in this policy means Eyes Wide Wellness.</p>
+
+      <h2>1. What we keep</h2>
+      <ul>
+        <li><strong>Your account:</strong> your email address, the name you choose (optional), your password (stored by Firebase Authentication, never readable by us) and, if you add one, your profile photo.</li>
+        <li><strong>Your draws and journal:</strong> each card you draw, the question you asked (if any), your readings, notes and journal entries, and which cards you've favourited. These are private to your account and never shown to other users unless you choose to share a card.</li>
+        <li><strong>Your settings:</strong> whether personal readings are on, whether you'd like news by email, and your decks and purchases.</li>
+        <li><strong>Purchases:</strong> what you bought and when. Card payments are handled by Stripe; we never see or store your card number.</li>
+      </ul>
+
+      <h2>2. How we use it</h2>
+      <ul>
+        <li>To run Wealspring: keep your journal, sync it across your devices, and unlock what you've bought.</li>
+        <li>To write personal readings, if you turn them on (see section 3).</li>
+        <li>To send emails about your account: confirmations, password resets, receipts and important changes to Wealspring or this policy. These come whether or not you've chosen news by email.</li>
+        <li>To send news by email (new decks, features and offers, now and then), <strong>only if you choose to receive it</strong>. It's off unless you tick the box when you create your account or turn it on in the app (More → Privacy &amp; data → News and offers by email). Turn it off there at any time, or use the unsubscribe link in any such email.</li>
+        <li>To answer you when you write to us.</li>
+      </ul>
+      <p><strong>We do not sell your data</strong>, and we don't use it for advertising. Your questions and journal are never used to train AI.</p>
+
+      <h2>3. Personal readings and Claude</h2>
+      <p>
+        Personal readings are written by Claude, made by Anthropic. They're optional and you're asked before the first one.
+        When you ask for a reading, Wealspring sends Anthropic the card you drew and its traditional meaning, your question if you asked one,
+        and your last few cards and questions for context. Your name and email are never sent. We use Anthropic's API, so this isn't used to train
+        their models; Anthropic's handling is covered by their <a href="https://www.anthropic.com/privacy" target="_blank" rel="noopener" class="inline-link">privacy policy</a>.
+        You can turn readings off at any time in More → Privacy &amp; data.
+      </p>
+
+      <h2>4. Services we use</h2>
+      <ul>
+        <li><strong>Firebase (Google):</strong> sign-in, the database your journal lives in, and file storage, encrypted in transit and at rest.</li>
+        <li><strong>Anthropic:</strong> personal readings, as described above.</li>
+        <li><strong>Stripe:</strong> payments made on wealspring.app, and your subscription if you have one.</li>
+        <li><strong>Resend:</strong> delivers our emails. If you've chosen news by email, Resend keeps your email address, your name and which of our apps you use, so we can send it to you. It never receives your questions, cards or journal.</li>
+        <li><strong>Netlify:</strong> hosts this website.</li>
+      </ul>
+
+      <h2>5. Wealspring and Whisp</h2>
+      <p>
+        Wealspring and Whisp are separate apps with separate accounts. If you open Wealspring from Whisp, Whisp passes your confirmed email address and name
+        to Wealspring so you arrive signed in. If you save a card to Whisp, a copy of that one card, your question and reading goes to your Whisp account.
+        Nothing else is shared between them. A founders bundle unlocks premium in both apps for the account with the email you checked out with.
+      </p>
+
+      <h2>6. Your choices</h2>
+      <ul>
+        <li>Turn personal readings or news by email on or off in More → Privacy &amp; data.</li>
+        <li>Export your draws and journal from More → Privacy &amp; data → Export my journal.</li>
+        <li>Delete your account and everything in it from More → Privacy &amp; data, or see <a href="/delete-account" class="inline-link">how deletion works</a>.</li>
+        <li>Ask us anything about your data at <a href="mailto:hello@eyeswidewellness.com" class="inline-link">hello@eyeswidewellness.com</a>.</li>
+      </ul>
+
+      <h2>7. Children</h2>
+      <p>Wealspring isn't meant for children under 13, and we don't knowingly collect their information. If you believe a child has an account, write to us and we'll delete it.</p>
+
+      <h2>8. Changes</h2>
+      <p>If this policy changes in a way that matters, we'll tell you by email or in the app before the change applies.</p>
+
+    </div>
+  </div>
+</Base>
