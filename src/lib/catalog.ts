@@ -128,6 +128,12 @@ export const DECKS: Deck[] = [
         cover: back("animal-symbolism", "woodlands-backyards"), samples: thumbs("animal-symbolism", ["american_robin", "black_capped_chickadee", "carolina_wren"]), lookupKey: "expansion_woodlands_backyards" },
       { id: "mountains-high-country", name: "Mountains & High Country", subtitle: "Creatures of the peaks and high meadows", cards: 18,
         cover: back("animal-symbolism", "mountains-high-country"), samples: thumbs("animal-symbolism", ["moose", "american_badger", "american_marten"]), lookupKey: "expansion_mountains_high_country" },
+      { id: "ocean-tide", name: "Ocean & Tide", subtitle: "Creatures of the sea and the shore", cards: 30,
+        cover: back("animal-symbolism", "ocean-tide"), samples: thumbs("animal-symbolism", ["orca", "green_sea_turtle", "seahorse"]), lookupKey: "expansion_ocean_tide" },
+      { id: "after-dark", name: "After Dark", subtitle: "Creatures of the night", cards: 18,
+        cover: back("animal-symbolism", "after-dark"), samples: thumbs("animal-symbolism", ["barn_owl", "atlas_moth", "european_hedgehog"]), lookupKey: "expansion_after_dark" },
+      { id: "small-wonders", name: "Small Wonders", subtitle: "The smallest lives of the garden and the stream", cards: 18,
+        cover: back("animal-symbolism", "small-wonders"), samples: thumbs("animal-symbolism", ["painted_lady", "amber_snail", "twenty_two_spot_ladybird"]), lookupKey: "expansion_small_wonders" },
     ],
   },
   {
@@ -158,7 +164,7 @@ export const DECKS: Deck[] = [
     expansions: [],
   },
   {
-    id: "love-connection", name: "Love & Connection", subtitle: "The ways we love and are loved", cards: 37,
+    id: "love-connection", name: "Love & Connection", subtitle: "The ways we love and are loved", cards: 36,
     cover: back("love-connection"), samples: thumbs("love-connection", ["the_open_heart", "trust", "tenderness"]),
     free: false, lookupKey: "deck_love_connection",
     expansions: [],
@@ -167,6 +173,12 @@ export const DECKS: Deck[] = [
     id: "shadow-garden", name: "Shadow Garden", subtitle: "Tending what grows in the dark", cards: 36,
     cover: back("shadow-garden"), samples: thumbs("shadow-garden", ["the_hidden_garden", "the_night_bloom", "the_whole_garden"]),
     free: false, lookupKey: "deck_shadow_garden",
+    expansions: [],
+  },
+  {
+    id: "norse", name: "The Nine Realms", subtitle: "Norse gods, realms and lore", cards: 41,
+    cover: back("norse"), samples: thumbs("norse", ["odin", "freyja", "yggdrasil"]),
+    free: false, lookupKey: "deck_norse",
     expansions: [],
   },
 ];
