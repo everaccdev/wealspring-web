@@ -1,6 +1,19 @@
 ---
+// Home. Built like Whisp's homepage: a photo hero, a beat that meets the
+// visitor where they are, how a draw works (the app's onboarding words),
+// every deck, the Whisp connection, founders, questions, a closing band.
+//
+// Truth rules: card art is the app's own (src/data/decks.json, and copies in
+// public/images/home); mood images are decorative (alt=""); facts come from
+// this site's other pages; prices are read from Stripe at build time and a
+// price that can't be read is left out, never guessed. No app screens are
+// shown until real ones exist.
 export const prerender = true;
 import Base from '../layouts/Base.astro';
+import DECKS_DATA from '../data/decks.json';
+import { FOUNDERS_PRODUCTS, FOUNDER_CAP } from '../lib/catalog';
+import { priceLabel } from '../lib/stripe';
+import { BILLING_PORTAL_URL } from '../lib/billing';
 
 // The same three ideas as the app's onboarding, in the same words.
 const beats = [
@@ -20,73 +33,383 @@ const beats = [
     body: 'Every question is kept, so you can see what you’ve been carrying, and how it changes.',
   },
 ];
+
+const questions = [
+  { img: 'q-compass', q: 'Which way now?' },
+  { img: 'q-archway', q: 'Is this the door?' },
+  { img: 'q-trust', q: 'Can I trust this?' },
+  { img: 'q-clarity', q: 'What do I need to hear?' },
+];
+
+// Every deck, with the first of its featured cards.
+type Card = { id: string; name: string; thumb: string | null; expansion: string | null };
+const decks = (DECKS_DATA as any[]).map((d) => {
+  const card = (d.cards as Card[]).find((c) => c.id === d.featured?.[0]) ?? (d.cards as Card[])[0];
+  return { id: d.id as string, name: d.name as string, tradition: d.tradition as string, free: !!d.free, card };
+});
+const freeDecks = (DECKS_DATA as any[]).filter((d) => d.free);
+const freeCards = freeDecks.reduce((n, d) => n + d.cards.filter((c: Card) => !c.expansion).length, 0);
+const premiumCards = (DECKS_DATA as any[]).reduce(
+  (n, d) => n + (d.free ? d.cards.filter((c: Card) => c.expansion).length : d.cards.length), 0);
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+const word = (n: number) => words[n] ?? String(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Founders prices (build time). Null → that line isn't shown.
+const [wAnnual, wMonthly, bAnnual] = await Promise.all([
+  priceLabel(FOUNDERS_PRODUCTS.wealspring.annual),
+  priceLabel(FOUNDERS_PRODUCTS.wealspring.monthly),
+  priceLabel(FOUNDERS_PRODUCTS.bundle.annual),
+]);
+
+const founderBenefits = [
+  { title: 'As many readings as you need', body: 'Bring every question you’re carrying, within fair use.' },
+  { title: 'Every deck and expansion', body: `All ${word(decks.length - freeDecks.length)} decks to add and their expansions, ${premiumCards} cards, with nothing more to pay.` },
+  { title: 'Your founders price, kept', body: 'The price you join at stays yours for as long as you stay subscribed.' },
+];
+
+const faqs = [
+  {
+    q: 'Is Wealspring free?',
+    a: `Yes. ${cap(word(freeDecks.length))} decks come free, ${freeCards} cards, and free readers get the same quality of reading, a few each day. Founders read as often as they need, with every deck.`,
+  },
+  {
+    q: 'When can I get it?',
+    a: 'Wealspring is coming soon to iPhone. You can become a founder now, and the founders price you join at stays yours for as long as you stay subscribed.',
+  },
+  {
+    q: 'Do I need to know tarot?',
+    a: 'No. Choose the deck that speaks your language: the saints, the Hindu deities, the stars, Jung’s archetypes, animals, crystals, flowers, or tarot. Each card comes with its message, and a reflection on your question.',
+  },
+  {
+    q: 'How does it work with Whisp?',
+    a: 'Save any card to Whisp in one tap, with the deck, whether it came reversed, what was on your mind, and the reading. Wealspring has its own account; only the cards you send cross over.',
+  },
+  {
+    q: 'Can I cancel?',
+    a: 'Anytime.',
+    link: { href: BILLING_PORTAL_URL, text: 'Manage or cancel your subscription', after: ' with the email you checked out with.' },
+  },
+];
 ---
 
 <Base>
-  <section class="hero">
-    <div class="container hero-inner fade-up">
-      <span class="section-label">Wealspring</span>
-      <h1>Bring a question.<br /><em>Draw a card.</em></h1>
-      <p class="hero-lead">A quiet place to sit with what you’re carrying, through the cards of every tradition.</p>
-      <p class="hero-soon">Coming soon to iPhone.</p>
+  <!-- HERO -->
+  <section class="hero" data-hero>
+    <div class="bg" aria-hidden="true">
+      <img src="/images/home/draw-dusk-1600.webp" srcset="/images/home/draw-dusk-900.webp 900w, /images/home/draw-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" style="object-position: 70% 60%" />
+    </div>
+    <div class="container hero-grid">
+      <div class="hero-copy fade-up">
+        <span class="section-label">Cards from every tradition</span>
+        <h1>Bring a question.<br /><em>Draw a card.</em></h1>
+        <p class="hero-lead">Life is always speaking. Wealspring gives you a quiet moment to listen: a card from the saints, the tarot, the stars or the archetypes, and a reading written for the question you brought.</p>
+        <div class="ctas">
+          <a href="/founders" class="btn btn-primary">Become a founder</a>
+          <a href="/decks" class="btn btn-outline">See the decks</a>
+        </div>
+        <p class="hero-meta">
+          <span>Coming soon to iPhone</span>
+          <span aria-hidden="true">·</span>
+          <span>{cap(word(freeDecks.length))} decks free</span>
+          <span class="spots" data-spots hidden></span>
+        </p>
+      </div>
+      <div class="fan" aria-label="Three Wealspring cards: The High Priestess from Rider–Waite Tarot, Saint Francis of Assisi from Catholic Saints, and The Unexpected Visitor from Jungian Psychology" role="img">
+        <img class="fan-card fan-l" src="/images/home/card-high-priestess.webp" width="380" height="646" alt="" />
+        <img class="fan-card fan-r" src="/images/home/card-unexpected-visitor.webp" width="380" height="631" alt="" />
+        <img class="fan-card fan-c" src="/images/home/card-saint-francis.webp" width="380" height="631" alt="" />
+      </div>
     </div>
   </section>
 
-  <section class="beats" id="how-it-works">
+  <!-- THE QUESTION YOU'RE CARRYING -->
+  <section class="carry">
     <div class="container">
-      <div class="divider"><span class="divider-glyph">✦</span></div>
+      <span class="section-label center">Any question. Or none at all.</span>
+      <h2 class="title">You’ve been carrying it<br /><em>for a while now.</em></h2>
+      <div class="q-grid">
+        {questions.map((x) => (
+          <figure class="q">
+            <img src={`/images/home/${x.img}.webp`} width="640" height="423" alt="" loading="lazy" decoding="async" />
+            <figcaption>{x.q}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="carry-line">You don’t always need an answer.<br /><em>Sometimes you need to see the question in a new light.</em></p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS (full-bleed band) -->
+  <section class="band" id="how-it-works">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/spread-dusk-1600.webp" srcset="/images/home/spread-dusk-900.webp 900w, /images/home/spread-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: center 60%" />
+    </div>
+    <div class="container">
+      <span class="section-label center">How a draw works</span>
+      <h2 class="title">A quiet moment,<br /><em>and a card that meets you there.</em></h2>
       <div class="beat-grid">
-        {beats.map((b) => (
+        {beats.map((b, i) => (
           <article class="beat">
+            <span class="beat-num" aria-hidden="true">{['I', 'II', 'III'][i]}</span>
             <span class="section-label">{b.label}</span>
-            <h2>{b.title}</h2>
+            <h3>{b.title}</h3>
             <p>{b.body}</p>
           </article>
         ))}
+      </div>
+      <p class="band-note">Every card can come upright or reversed. Draw from one deck, or let Wealspring draw from all of yours.</p>
+    </div>
+  </section>
+
+  <!-- EVERY DECK -->
+  <section class="decks" id="decks">
+    <div class="container">
+      <span class="section-label center">{cap(word(decks.length))} decks</span>
+      <h2 class="title">Every tradition.<br /><em>Including yours.</em></h2>
+      <p class="lead-c">From the Rider–Waite tarot to the Catholic saints, the Hindu deities and Jung’s archetypes, each card is read in its own tradition. {cap(word(freeDecks.length))} decks come free.</p>
+      <ul class="deck-wall">
+        {decks.map((d) => (
+          <li>
+            <a href={`/decks/${d.id}`} class="deck-tile">
+              {d.card?.thumb && <img src={d.card.thumb} alt={`${d.card.name}, from ${d.name}`} width="180" height="299" loading="lazy" decoding="async" />}
+              <span class="deck-name">{d.name}</span>
+              <span class="deck-meta">{d.free ? <b class="free">Free</b> : <b>To add</b>}{d.tradition}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="center"><a href="/decks" class="btn btn-outline">See every deck and card</a></p>
+    </div>
+  </section>
+
+  <!-- WITH WHISP -->
+  <section class="whisp">
+    <div class="container whisp-grid">
+      <div class="duo" aria-hidden="false">
+        <figure class="duo-card">
+          <img src="/images/home/the-sage.webp" width="520" height="864" loading="lazy" decoding="async" alt="The Sage card from Wealspring's Archetypes deck: a robed figure reads beside a starlit well while an owl spreads its wings across an open book." />
+          <figcaption><span>Wealspring</span>The card</figcaption>
+        </figure>
+        <figure class="duo-phone">
+          <img src="/images/home/whisp-sage.webp" width="620" height="1348" loading="lazy" decoding="async" alt="Richard's Whisp sign log for the word “Sage”. The reflection: on the school run a van pulled up with SAGE printed across its doors, within the same hour he had pulled The Sage, reversed, in Wealspring." />
+          <figcaption><span>Whisp</span>The echo</figcaption>
+        </figure>
+      </div>
+      <div class="whisp-copy">
+        <span class="section-label">Wealspring + Whisp</span>
+        <h2 class="title left">Draw it here.<br /><em>Notice it everywhere.</em></h2>
+        <blockquote class="story">
+          <p>I drew The Sage in Wealspring. An hour later, a van pulled up with SAGE across its doors. Because the card was in my Whisp journal, Whisp put the two together.</p>
+          <cite>Richard, Whisp’s founder</cite>
+        </blockquote>
+        <p class="whisp-text">Save any card to <a class="inline-link" href="https://getwhisp.app" target="_blank" rel="noopener">Whisp</a> in one tap: the deck, whether it came reversed, what was on your mind, and the reading. It sits next to your signs and dreams, so when life answers, you’ll see it.</p>
+        {bAnnual && <p class="whisp-price">Founders: Wealspring + Whisp, premium in both apps, <strong>{bAnnual.amount}{bAnnual.per}</strong>.</p>}
+        <a href="/founders" class="btn btn-outline">See the founders bundle</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOUNDERS -->
+  <section class="founders-home" id="founders">
+    <div class="container narrow">
+      <div class="offer glow-gold">
+        <span class="section-label">Founders · the first {FOUNDER_CAP} members</span>
+        <h2 class="title">Become a <em>founder</em>.</h2>
+        <p class="spots-line" data-spots hidden></p>
+        {wAnnual && (
+          <p class="price-row"><span class="price">{wAnnual.amount}</span><span class="per">{wAnnual.per}{wMonthly && <> or {wMonthly.amount}{wMonthly.per}</>} · cancel anytime</span></p>
+        )}
+        <ul class="benefits">
+          {founderBenefits.map((b) => (
+            <li><span class="glyph" aria-hidden="true">✦</span><div><strong>{b.title}</strong><span>{b.body}</span></div></li>
+          ))}
+        </ul>
+        <a href="/founders" class="btn btn-primary">Become a founder</a>
+        <p class="fine">Not ready? {cap(word(freeDecks.length))} decks are free, and free readers get the same quality of reading, a few each day.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq">
+    <div class="container narrow">
+      <span class="section-label center">Common questions</span>
+      <h2 class="title">What people ask</h2>
+      {faqs.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}{f.link && <> <a class="inline-link" href={f.link.href} target="_blank" rel="noopener">{f.link.text}</a>{f.link.after}</>}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- CLOSE -->
+  <section class="close">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/tree-night-1524.webp" srcset="/images/home/tree-night-900.webp 900w, /images/home/tree-night-1524.webp 1524w" sizes="100vw" alt="" width="1524" height="500" loading="lazy" decoding="async" />
+    </div>
+    <div class="container">
+      <h2 class="title">Life is always speaking.<br /><em>Bring it a question.</em></h2>
+      <div class="ctas center-row">
+        <a href="/founders" class="btn btn-primary">Become a founder</a>
+        <a href="/decks" class="btn btn-outline">See the decks</a>
       </div>
     </div>
   </section>
 </Base>
 
+<script>
+  // Founders places, only once the number is worth showing (as /founders).
+  fetch('/api/founder-count').then((r) => r.json()).then((d) => {
+    if (!d.available) return;
+    const text = d.capReached ? 'Every founders place has been taken'
+      : d.reveal ? `${d.remaining} of ${d.count + d.remaining} founders places left` : 'Founders places are open';
+    document.querySelectorAll<HTMLElement>('[data-spots]').forEach((el) => { el.textContent = text; el.hidden = false; });
+  }).catch(() => {});
+</script>
+
 <style>
-  .hero {
-    min-height: 82vh;
-    display: flex;
-    align-items: center;
-    padding: 160px 0 80px;
-    text-align: center;
+  /* Shared */
+  .center { text-align: center; display: block; }
+  .narrow { max-width: 760px; }
+  .title { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 300; color: var(--cream); text-align: center; margin: 14px 0 0; }
+  .title em { font-style: italic; color: var(--gold-light); }
+  .title.left { text-align: left; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 14px; }
+  .center-row { justify-content: center; }
+  section { position: relative; }
+
+  /* Photo layers */
+  .bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+  .bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bg::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(10, 16, 32, 0.94) 0%, rgba(10, 16, 32, 0.78) 42%, rgba(10, 16, 32, 0.25) 75%, rgba(10, 16, 32, 0.35) 100%),
+      linear-gradient(180deg, rgba(10, 16, 32, 0.5) 0%, transparent 25%, transparent 70%, var(--navy) 100%);
   }
-  .hero-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
-  .hero h1 {
-    font-size: clamp(2.6rem, 7vw, 5rem);
-    font-weight: 300;
-    color: var(--cream);
+  .bg--band::after {
+    background: linear-gradient(180deg, var(--navy) 0%, rgba(10, 16, 32, 0.78) 22%, rgba(10, 16, 32, 0.84) 78%, var(--navy) 100%);
   }
+  .hero > .container, .band > .container, .close > .container { position: relative; z-index: 1; }
+
+  /* Hero */
+  .hero { min-height: 92vh; display: flex; align-items: center; padding: 140px 0 80px; }
+  .hero-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; width: 100%; }
+  .hero-copy { display: flex; flex-direction: column; gap: 22px; }
+  .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5rem); font-weight: 300; color: var(--cream); line-height: 1.08; }
   .hero h1 em { font-style: italic; color: var(--gold-light); }
-  .hero-lead {
-    font-family: var(--font-heading);
-    font-size: clamp(1.15rem, 2.4vw, 1.4rem);
-    font-style: italic;
-    color: var(--cream-dim);
-    max-width: 560px;
-  }
-  .hero-soon {
-    font-size: 0.8rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--gold);
-  }
-  .beats { padding-bottom: 40px; }
-  .beat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 40px;
-    margin-top: 48px;
-  }
-  .beat { display: flex; flex-direction: column; gap: 12px; }
-  .beat h2 { font-size: 1.7rem; font-weight: 400; color: var(--cream); }
+  .hero-lead { font-family: var(--font-heading); font-size: clamp(1.15rem, 2vw, 1.4rem); font-style: italic; color: var(--cream); opacity: 0.88; max-width: 540px; line-height: 1.6; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  .hero-meta .spots { flex-basis: 100%; color: var(--cream-dim); letter-spacing: 0.1em; }
+  .fan { position: relative; height: 470px; }
+  .fan-card { position: absolute; top: 50%; left: 50%; width: 220px; height: auto; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(234, 193, 124, 0.25); }
+  .fan-l { transform: translate(-112%, -46%) rotate(-11deg); }
+  .fan-r { transform: translate(12%, -46%) rotate(11deg); }
+  .fan-c { transform: translate(-50%, -54%); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(206, 166, 54, 0.25), 0 0 0 1px rgba(234, 193, 124, 0.4); }
+
+  /* The question you're carrying */
+  .carry { padding: var(--section-pad) 0 calc(var(--section-pad) * 0.7); }
+  .q-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 52px 0 48px; }
+  .q { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 3 / 4; border: 1px solid rgba(234, 193, 124, 0.18); }
+  .q img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.8s ease; }
+  .q:hover img { transform: scale(1.04); }
+  .q::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(10, 16, 32, 0.92) 100%); }
+  .q figcaption { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; font-family: var(--font-heading); font-style: italic; font-size: 1.45rem; color: var(--cream); line-height: 1.25; }
+  .carry-line { text-align: center; font-family: var(--font-heading); font-size: clamp(1.25rem, 2.4vw, 1.6rem); color: var(--cream-dim); line-height: 1.5; }
+  .carry-line em { color: var(--cream); }
+
+  /* How it works band */
+  .band { padding: var(--section-pad) 0; overflow: hidden; }
+  .beat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 52px; }
+  .beat { display: flex; flex-direction: column; gap: 10px; padding: 30px 26px; border-radius: 14px; background: rgba(10, 16, 32, 0.6); border: 1px solid rgba(234, 193, 124, 0.16); backdrop-filter: blur(6px); }
+  .beat-num { font-family: var(--font-display); color: var(--gold-light); font-size: 1.1rem; letter-spacing: 0.2em; }
+  .beat h3 { font-size: 1.6rem; font-weight: 400; color: var(--cream); }
   .beat p { color: var(--cream-dim); }
-  @media (max-width: 860px) {
-    .beat-grid { grid-template-columns: 1fr; gap: 48px; }
+  .band-note { text-align: center; margin-top: 36px; color: var(--cream-dim); font-size: 0.95rem; }
+
+  /* Decks */
+  .decks { padding: var(--section-pad) 0; }
+  .lead-c { text-align: center; max-width: 640px; margin: 18px auto 0; color: var(--cream-dim); }
+  .deck-wall { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 22px 16px; margin: 52px 0 44px; }
+  .deck-tile { display: flex; flex-direction: column; gap: 6px; }
+  .deck-tile img { width: 100%; height: auto; aspect-ratio: 0.6; object-fit: cover; border-radius: 9px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(234, 193, 124, 0.2); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+  .deck-tile:hover img { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(206, 166, 54, 0.2), 0 0 0 1px rgba(234, 193, 124, 0.45); }
+  .deck-name { font-family: var(--font-heading); font-size: 1.05rem; color: var(--cream); line-height: 1.2; margin-top: 6px; }
+  .deck-meta { font-size: 0.72rem; color: var(--cream-dim); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .deck-meta b { font-weight: 600; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  .deck-meta b.free { color: #9fd3b0; }
+
+  /* With Whisp */
+  .whisp { padding: var(--section-pad) 0; }
+  .whisp-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 64px; align-items: center; }
+  .duo { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 0; }
+  .duo figure { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .duo img { display: block; height: auto; }
+  .duo-card { transform: rotate(-6deg) translateX(18px); z-index: 1; margin-bottom: 70px; }
+  .duo-card img { width: 190px; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(234, 193, 124, 0.3); }
+  .duo-phone img { width: 250px; border-radius: 36px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+  .duo figcaption { font-family: var(--font-heading); font-style: italic; color: var(--cream-dim); text-align: center; font-size: 1rem; line-height: 1.3; }
+  .duo figcaption span { display: block; font-family: var(--font-display); font-style: normal; font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); }
+  .whisp-copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+  .story { border-left: 2px solid var(--gold-dim); padding-left: 20px; }
+  .story p { font-family: var(--font-heading); font-style: italic; font-size: 1.3rem; color: var(--cream); line-height: 1.55; }
+  .story cite { display: block; margin-top: 8px; font-style: normal; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cream-dim); }
+  .whisp-text { color: var(--cream-dim); }
+  .whisp-price { color: var(--cream-dim); font-size: 0.92rem; }
+  .whisp-price strong { color: var(--gold-light); font-weight: 500; }
+
+  /* Founders */
+  .founders-home { padding: calc(var(--section-pad) * 0.6) 0 var(--section-pad); }
+  .offer { border: 1px solid rgba(206, 166, 54, 0.32); border-radius: 18px; background: rgba(6, 7, 20, 0.85); padding: 44px clamp(22px, 5vw, 52px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+  .offer .title { margin-top: 0; }
+  .spots-line { color: var(--gold); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .price { font-family: var(--font-heading); font-size: 3.2rem; color: var(--cream); line-height: 1; }
+  .per { color: var(--cream-dim); }
+  .benefits { list-style: none; display: grid; gap: 16px; text-align: left; margin: 10px 0 8px; max-width: 520px; }
+  .benefits li { display: flex; gap: 14px; }
+  .benefits strong { display: block; font-family: var(--font-heading); font-size: 1.25rem; font-weight: 500; color: var(--cream); }
+  .benefits span:not(.glyph) { color: var(--cream-dim); font-size: 0.95rem; }
+  .glyph { color: var(--gold); padding-top: 3px; }
+  .fine { font-size: 0.85rem; color: rgba(200, 196, 184, 0.7); max-width: 480px; }
+
+  /* FAQ */
+  .faq { padding: 0 0 var(--section-pad); }
+  .faq .title { margin-bottom: 36px; }
+  .faq details { border-bottom: 1px solid var(--navy-border); padding: 18px 0; }
+  .faq summary { cursor: pointer; font-family: var(--font-heading); font-size: 1.3rem; color: var(--cream); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; color: var(--gold); font-family: var(--font-body); }
+  .faq details[open] summary::after { content: '–'; }
+  .faq details p { margin-top: 10px; color: var(--cream-dim); }
+
+  /* Close */
+  .close { padding: calc(var(--section-pad) * 1.1) 0; overflow: hidden; text-align: center; }
+  .close .ctas { margin-top: 32px; }
+
+  @media (max-width: 1100px) {
+    .deck-wall { grid-template-columns: repeat(5, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .hero { min-height: 0; padding: 120px 0 56px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 20px; }
+    .hero .bg { max-height: 760px; }
+    .bg::after { background: linear-gradient(180deg, rgba(10, 16, 32, 0.55) 0%, rgba(10, 16, 32, 0.82) 45%, var(--navy) 100%); }
+    .bg--band::after { background: linear-gradient(180deg, var(--navy) 0%, rgba(10, 16, 32, 0.82) 18%, rgba(10, 16, 32, 0.86) 82%, var(--navy) 100%); }
+    .fan { height: 330px; }
+    .fan-card { width: 136px; }
+    .q-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .q figcaption { font-size: 1.15rem; left: 12px; right: 12px; bottom: 12px; }
+    .beat-grid { grid-template-columns: 1fr; gap: 16px; }
+    .deck-wall { grid-template-columns: repeat(3, 1fr); gap: 18px 12px; }
+    .whisp-grid { grid-template-columns: 1fr; gap: 40px; }
+    .duo-card img { width: 140px; }
+    .duo-phone img { width: 200px; border-radius: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .q img, .deck-tile img { transition: none; }
   }
 </style>
