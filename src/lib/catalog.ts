@@ -187,6 +187,12 @@ export const DECKS: Deck[] = [
     free: false, lookupKey: "deck_trees_forests",
     expansions: [],
   },
+  {
+    id: "the-hidden-order", name: "The Hidden Order", subtitle: "An oracle of natural phenomena and inner transformation", cards: 62,
+    cover: back("the-hidden-order"), samples: thumbs("the-hidden-order", ["the_aurora", "the_eclipse", "the_mycelium"]),
+    free: false, lookupKey: "deck_the_hidden_order",
+    expansions: [],
+  },
 ];
 
 export const deckById = (id: string) => DECKS.find((d) => d.id === id) || null;
