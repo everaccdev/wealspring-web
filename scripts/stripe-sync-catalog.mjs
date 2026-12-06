@@ -47,6 +47,7 @@ const PAID_DECKS = [
   { id: 'norse', name: 'The Nine Realms', expansions: [] },
   { id: 'trees-forests', name: 'Trees & Forests', expansions: [] },
   { id: 'the-hidden-order', name: 'The Hidden Order', expansions: [] },
+  { id: 'ancestry-belonging', name: 'Ancestry & Belonging', expansions: [] },
 ];
 const FREE_DECK_EXPANSIONS = [
   { deck: { id: 'saints', name: 'Catholic Saints' }, id: 'hidden-light', name: 'Hidden Light' },

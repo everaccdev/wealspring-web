@@ -193,6 +193,12 @@ export const DECKS: Deck[] = [
     free: false, lookupKey: "deck_the_hidden_order",
     expansions: [],
   },
+  {
+    id: "ancestry-belonging", name: "Ancestry & Belonging", subtitle: "Family, heritage and where you belong", cards: 42,
+    cover: back("ancestry-belonging"), samples: thumbs("ancestry-belonging", ["the_heirloom", "the_ancestors_lantern", "the_welcoming_table"]),
+    free: false, lookupKey: "deck_ancestry_belonging",
+    expansions: [],
+  },
 ];
 
 export const deckById = (id: string) => DECKS.find((d) => d.id === id) || null;
