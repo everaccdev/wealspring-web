@@ -1,90 +1,321 @@
 ---
 // Founders: a subscription at the founders price, capped at FOUNDER_CAP, as
 // Whisp's /founders — Wealspring alone, or Wealspring + Whisp (premium in
-// both apps). Prices come from Stripe (lib/stripe priceLabel). A product
-// shows only when both its Prices can be read; with neither, the page says
-// founders pricing opens soon instead of showing a checkout.
+// both apps). Built in the homepage's look: a dusk hero with a fan of
+// premium cards, what founders get (counted from src/data/decks.json), what
+// it would cost bought deck by deck, the decks themselves, free vs founder,
+// the two plans, promises, questions, a closing band.
+//
+// Truth rules (as the homepage): prices come from Stripe at request time
+// (lib/stripe priceLabel, cached five minutes); a price or total that can't
+// be read is left out, never guessed. A product shows only when both its
+// Prices can be read; with neither, the page says founders pricing opens
+// soon instead of showing a checkout. Nothing here promises future decks.
 export const prerender = false;
 import Base from '../layouts/Base.astro';
-import { FOUNDERS_PRODUCTS, FOUNDER_CAP, type FoundersProduct } from '../lib/catalog';
+import DECKS_DATA from '../data/decks.json';
+import { DECKS, FOUNDERS_PRODUCTS, FOUNDER_CAP, type FoundersProduct } from '../lib/catalog';
 import { priceLabel } from '../lib/stripe';
 import { BILLING_PORTAL_URL } from '../lib/billing';
+import { appUrl } from '../lib/app';
 
+// Plans. Each product needs both Prices to be offered.
 const entries = await Promise.all((Object.keys(FOUNDERS_PRODUCTS) as FoundersProduct[]).map(async (key) => {
   const p = FOUNDERS_PRODUCTS[key];
   const [annual, monthly] = await Promise.all([priceLabel(p.annual), priceLabel(p.monthly)]);
-  return annual && monthly ? [key, { name: p.name, annual, monthly }] as const : null;
+  if (!annual || !monthly) return null;
+  // What a year costs paying monthly, against paying for the year.
+  const save = monthly.cents * 12 > annual.cents ? Math.round((1 - annual.cents / (monthly.cents * 12)) * 100) : 0;
+  return [key, { name: p.name, annual, monthly, save }] as const;
 }));
-const products = Object.fromEntries(entries.filter((e) => e !== null));
+const products = Object.fromEntries(entries.filter((e) => e !== null)) as Record<string, {
+  name: string; save: number;
+  annual: NonNullable<Awaited<ReturnType<typeof priceLabel>>>;
+  monthly: NonNullable<Awaited<ReturnType<typeof priceLabel>>>;
+}>;
 const first = (Object.keys(products)[0] ?? null) as FoundersProduct | null;
-const plans = first ? products : null;
 const hasBundle = 'bundle' in products && 'wealspring' in products;
+const fromPrice = first ? products[first].annual : null;
+// "About $3.25 a month, billed yearly" under an annual price.
+const monthlyEquiv = (cents: number) =>
+  `About ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.floor(cents / 12) / 100)} a month, billed yearly`;
 
-const benefits = [
-  { title: 'As many readings as you need', body: 'Bring every question you’re carrying, within fair use. Free readers get the same quality, a few each day.' },
-  { title: 'Every launch expansion, included', body: 'The expansions available when Wealspring launches are yours, with nothing more to pay.' },
-  { title: 'Your founders price, kept', body: 'The price you join at stays yours for as long as you stay subscribed.' },
+// What founders get, counted from the decks themselves.
+type Card = { id: string; name: string; thumb: string | null; image: string | null; expansion: string | null };
+const data = DECKS_DATA as any[];
+const premiumDecks = data.filter((d) => !d.free).map((d) => {
+  const card = (d.cards as Card[]).find((c) => c.id === d.featured?.[0]) ?? (d.cards as Card[])[0];
+  return { id: d.id as string, name: d.name as string, tradition: d.tradition as string, card };
+});
+const freeDecks = data.filter((d) => d.free);
+const expansionCount = data.reduce((n, d) => n + (d.expansions?.length ?? 0), 0);
+const premiumCards = data.reduce(
+  (n, d) => n + (d.free ? d.cards.filter((c: Card) => c.expansion).length : d.cards.length), 0);
+const freeCards = freeDecks.reduce((n, d) => n + d.cards.filter((c: Card) => !c.expansion).length, 0);
+
+// Bought one by one: every paid deck and every expansion at its own price.
+// Shown only when every one of them has a Price.
+const paidKeys = DECKS.flatMap((d) => [...(d.lookupKey ? [d.lookupKey] : []), ...d.expansions.map((x) => x.lookupKey)]);
+const paidPrices = await Promise.all(paidKeys.map((k) => priceLabel(k)));
+const separately = paidPrices.every((p) => p) && paidPrices.length
+  ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+      .format(paidPrices.reduce((n, p) => n + p!.cents, 0) / 100)
+  : null;
+
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const word = (n: number) => words[n] ?? String(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Five premium cards for the hero fan, from five different decks.
+const FAN_DECKS = ['sacred-messengers', 'animal-symbolism', 'the-hidden-order', 'language-of-flowers', 'norse'];
+const fan = FAN_DECKS.map((id) => premiumDecks.find((d) => d.id === id)).filter((d) => d?.card?.image) as typeof premiumDecks;
+
+const compare: { label: string; free: string; founder: string }[] = [
+  { label: 'Readings', free: 'A few each day', founder: 'As many as you need' },
+  { label: 'Decks', free: `${cap(word(freeDecks.length))} free decks`, founder: `All ${data.length}` },
+  { label: 'Cards', free: `${freeCards}`, founder: `${freeCards + premiumCards}` },
+  { label: 'Expansions', free: '—', founder: `All ${word(expansionCount)}` },
+  { label: 'Quality of each reading', free: 'The same', founder: 'The same' },
+  { label: 'Rare editions', free: 'The same chance', founder: 'The same chance' },
+  { label: 'Price', free: 'Free', founder: 'Kept while you stay' },
+];
+
+const promises = [
+  { title: 'Your price, kept', body: 'The founders price you join at stays yours for as long as you stay subscribed.' },
+  { title: 'Leave anytime', body: 'Cancel whenever you like from the billing page, with the email you checked out with.' },
   { title: 'The same cards as everyone', body: 'Rare editions can’t be bought. They come to founders and free readers in just the same way.' },
+];
+
+const faqs: { q: string; a: string; link?: { href: string; text: string; after: string } }[] = [
+  {
+    q: 'What do founders get?',
+    a: `As many readings as you need, within fair use, and every deck and expansion in Wealspring: ${word(premiumDecks.length)} decks to add and ${word(expansionCount)} expansions, ${premiumCards} cards on top of the free ones, with nothing more to pay.`,
+  },
+  {
+    q: 'Why is there a founders price?',
+    a: `Wealspring is new. The first ${FOUNDER_CAP} members help it grow, so they join at a lower price, and keep it for as long as they stay subscribed.`,
+  },
+  {
+    q: 'What happens after I check out?',
+    a: 'Sign in to Wealspring with the email you checked out with, and every deck is open. If you chose Wealspring + Whisp, sign in to Whisp with the same email and premium is waiting there too.',
+  },
+  {
+    q: 'When can I get it?',
+    a: 'Wealspring is free in your browser now, on any phone or computer, and coming soon to iPhone. Your founders subscription goes with your account, wherever you sign in.',
+  },
+  {
+    q: 'What does Whisp add?',
+    a: 'Whisp is where you notice what life keeps showing you: signs, dreams and repeating numbers, with reflections read through your own beliefs. Save any card from Wealspring to Whisp in one tap, and it sits beside your signs and dreams, so when life answers, you’ll see it.',
+  },
+  {
+    q: 'I already bought a deck. Do I lose it?',
+    a: 'No. Decks you buy are yours to keep, with or without a subscription.',
+  },
+  {
+    q: 'Can I cancel?',
+    a: 'Anytime.',
+    link: { href: BILLING_PORTAL_URL, text: 'Manage or cancel your subscription', after: ' with the email you checked out with.' },
+  },
 ];
 ---
 
 <Base
   title="Become a Founder — Wealspring"
-  description={`Join Wealspring at the founders price, for the first ${FOUNDER_CAP} members.`}
+  description={`Every deck, every expansion and as many readings as you need, at the founders price, for the first ${FOUNDER_CAP} members.`}
 >
-  <section class="founders">
-    <div class="container narrow">
-      <span class="section-label">Founders</span>
-      <h1>Become a <em>founder</em>.</h1>
-      <p class="lead">For the first {FOUNDER_CAP} members: Wealspring at its founders price, kept for as long as you stay.</p>
-      <p class="spots" id="spots" hidden></p>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="bg" aria-hidden="true">
+      <img src="/images/home/draw-dusk-1600.webp" srcset="/images/home/draw-dusk-900.webp 900w, /images/home/draw-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" style="object-position: 70% 60%" />
+    </div>
+    <div class="container hero-grid">
+      <div class="hero-copy fade-up">
+        <span class="section-label">Founders · the first {FOUNDER_CAP} members</span>
+        <h1>Every deck.<br /><em>Every question.</em></h1>
+        <p class="hero-lead">Life is always speaking. As a founder you can listen as often as you need: all {data.length} decks, every expansion, and a reading for every question you bring.</p>
+        <div class="ctas">
+          <a href="#join" class="btn btn-primary">Become a founder{fromPrice && <span class="cta-price"> · {fromPrice.amount}{fromPrice.per}</span>}</a>
+          <a href={appUrl('founders_hero_free')} class="btn btn-outline">Start free</a>
+        </div>
+        <p class="hero-meta">
+          <span>Cancel anytime</span>
+          <span aria-hidden="true">·</span>
+          <span>Your price, kept</span>
+          <span class="spots" data-spots hidden></span>
+        </p>
+      </div>
+      {fan.length === 5 && (
+        <div class="fan" role="img" aria-label={`Five cards from the decks founders get: ${fan.map((d) => `${d.card.name} from ${d.name}`).join(', ')}`}>
+          {fan.map((d, i) => (
+            <img class={`fan-card f${i}`} src={d.card.image!} width="380" height="600" alt="" decoding="async" />
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
 
-      <ul class="benefits">
-        {benefits.map((b) => (
+  <!-- WHAT FOUNDERS GET -->
+  <section class="tally">
+    <div class="container">
+      <ul class="tally-row">
+        <li><b>{data.length}</b><span>decks</span></li>
+        <li><b>{expansionCount}</b><span>expansions</span></li>
+        <li><b>{freeCards + premiumCards}</b><span>cards</span></li>
+        <li><b>∞</b><span>readings, fair use</span></li>
+      </ul>
+      {separately && (
+        <p class="tally-note">Bought one by one, the decks and expansions come to <s>{separately}</s>. <em>For founders, they’re included.</em></p>
+      )}
+    </div>
+  </section>
+
+  <!-- THE DECKS -->
+  <section class="decks">
+    <div class="container">
+      <span class="section-label center">Included for founders</span>
+      <h2 class="title">{cap(word(premiumDecks.length))} decks to add.<br /><em>All of them yours.</em></h2>
+      <p class="lead-c">On top of the {word(freeDecks.length)} free decks: angels and the old Norse gods, flowers and forests, the stages of inner alchemy, the language of dreams, and more. Each read in its own tradition’s voice.</p>
+      <ul class="deck-wall">
+        {premiumDecks.map((d) => (
           <li>
-            <span class="glyph" aria-hidden="true">✦</span>
-            <div><h2>{b.title}</h2><p>{b.body}</p></div>
+            <a href={`/decks/${d.id}`} class="deck-tile">
+              {d.card?.thumb && <img src={d.card.thumb} alt={`${d.card.name}, from ${d.name}`} width="180" height="299" loading="lazy" decoding="async" />}
+              <span class="deck-name">{d.name}</span>
+              <span class="deck-meta"><b>Included</b>{d.tradition}</span>
+            </a>
           </li>
         ))}
       </ul>
+      <p class="center small">And every expansion, including those for the free decks: Hidden Light for the saints, Sacred Presence for the Hindu deities.</p>
+    </div>
+  </section>
 
-      {plans && first ? (
-        <div class="checkout glow-gold">
-          {hasBundle && (
-            <div class="products" role="radiogroup" aria-label="Founders plan">
-              <button type="button" class="product active" data-product="wealspring" role="radio" aria-checked="true">
-                <span class="product-name">Wealspring</span>
-                <span class="product-sub">Premium in Wealspring</span>
-              </button>
-              <button type="button" class="product" data-product="bundle" role="radio" aria-checked="false">
-                <span class="product-name">Wealspring + Whisp</span>
-                <span class="product-sub">Premium in both apps</span>
-              </button>
-            </div>
-          )}
+  <!-- FREE VS FOUNDER (band) -->
+  <section class="band">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/spread-dusk-1600.webp" srcset="/images/home/spread-dusk-900.webp 900w, /images/home/spread-dusk-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" loading="lazy" decoding="async" style="object-position: center 60%" />
+    </div>
+    <div class="container narrow">
+      <span class="section-label center">Free or founder</span>
+      <h2 class="title">The same readings.<br /><em>As often as you need them.</em></h2>
+      <div class="compare" role="table" aria-label="Free compared with founders">
+        <div class="c-row c-head" role="row">
+          <span role="columnheader"></span>
+          <span role="columnheader">Free</span>
+          <span role="columnheader" class="lit">Founder</span>
+        </div>
+        {compare.map((r) => (
+          <div class="c-row" role="row">
+            <span role="rowheader">{r.label}</span>
+            <span role="cell">{r.free}</span>
+            <span role="cell" class="lit">{r.founder}</span>
+          </div>
+        ))}
+      </div>
+      <p class="band-note">Free is a real way to use Wealspring, not a trial. Founders are for those who keep coming back.</p>
+    </div>
+  </section>
+
+  <!-- JOIN -->
+  <section class="join" id="join">
+    <div class="container">
+      <span class="section-label center">Choose your plan</span>
+      <h2 class="title">Become a <em>founder</em>.</h2>
+      <p class="spots-line center" data-spots hidden></p>
+
+      {first ? (
+        <div class="checkout">
           <div class="plan-toggle" role="radiogroup" aria-label="Billing">
-            <button type="button" class="plan-btn active" data-plan="annual" role="radio" aria-checked="true">Annual</button>
+            <button type="button" class="plan-btn active" data-plan="annual" role="radio" aria-checked="true">
+              Annual{products[first].save > 0 && <span class="save">Save {products[first].save}%</span>}
+            </button>
             <button type="button" class="plan-btn" data-plan="monthly" role="radio" aria-checked="false">Monthly</button>
           </div>
-          <div class="price-row">
-            <span class="price" id="price">{plans[first]!.annual.amount}</span>
-            <span class="per" id="per">{plans[first]!.annual.per} · cancel anytime</span>
+
+          <div class={`products${hasBundle ? '' : ' single'}`} role="radiogroup" aria-label="Founders plan">
+            {'wealspring' in products && (
+              <button type="button" class={`product${first === 'wealspring' ? ' active' : ''}`} data-product="wealspring" role="radio" aria-checked={first === 'wealspring' ? 'true' : 'false'}>
+                <span class="p-top"><span class="p-name">Wealspring</span><span class="p-check" aria-hidden="true"></span></span>
+                <span class="p-price"><b data-price="wealspring">{products.wealspring.annual.amount}</b><span data-per="wealspring">{products.wealspring.annual.per}</span></span>
+                <span class="p-sub" data-sub="wealspring">{monthlyEquiv(products.wealspring.annual.cents)}</span>
+                <ul class="p-list">
+                  <li>As many readings as you need</li>
+                  <li>All {data.length} decks and {word(expansionCount)} expansions</li>
+                  <li>{freeCards + premiumCards} cards</li>
+                </ul>
+              </button>
+            )}
+            {'bundle' in products && (
+              <button type="button" class={`product${first === 'bundle' ? ' active' : ''}`} data-product="bundle" role="radio" aria-checked={first === 'bundle' ? 'true' : 'false'}>
+                <span class="p-flag">Both apps</span>
+                <span class="p-top"><span class="p-name">Wealspring + Whisp</span><span class="p-check" aria-hidden="true"></span></span>
+                <span class="p-price"><b data-price="bundle">{products.bundle.annual.amount}</b><span data-per="bundle">{products.bundle.annual.per}</span></span>
+                <span class="p-sub" data-sub="bundle">{monthlyEquiv(products.bundle.annual.cents)}</span>
+                <ul class="p-list">
+                  <li>Everything in Wealspring</li>
+                  <li>Premium in Whisp: your signs, dreams and patterns, read together</li>
+                  <li>Cards you draw, kept beside what life shows you</li>
+                </ul>
+              </button>
+            )}
           </div>
+
           <form id="checkout-form" novalidate>
             <button type="submit" class="btn btn-primary" id="submit">Become a founder</button>
             <p class="error" id="error" role="alert"></p>
           </form>
           <p class="fine" id="hint">Secure checkout by Stripe. Use the email you sign in to Wealspring with, or the one you’d like to.</p>
-          <script type="application/json" id="plans" set:html={JSON.stringify({ products: plans, first })} />
+          <p class="fine center">Cancel anytime · Your founders price kept while you stay</p>
+          <script type="application/json" id="plans" set:html={JSON.stringify({ products, first })} />
         </div>
       ) : (
         <div class="checkout">
-          <p class="lead">Founders pricing opens soon.</p>
+          <p class="lead center">Founders pricing opens soon.</p>
         </div>
       )}
-      <p class="fine manage">
+      <p class="fine manage center">
         Already a founder? <a href={BILLING_PORTAL_URL} target="_blank" rel="noopener">Manage or cancel your subscription</a> with the email you checked out with.
       </p>
+    </div>
+  </section>
+
+  <!-- PROMISES -->
+  <section class="promises">
+    <div class="container">
+      <ul class="promise-grid">
+        {promises.map((p) => (
+          <li><span class="glyph" aria-hidden="true">✦</span><h3>{p.title}</h3><p>{p.body}</p></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq">
+    <div class="container narrow">
+      <span class="section-label center">Common questions</span>
+      <h2 class="title">Before you join</h2>
+      {faqs.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}{f.link && <> <a class="inline-link" href={f.link.href} target="_blank" rel="noopener">{f.link.text}</a>{f.link.after}</>}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- CLOSE -->
+  <section class="close">
+    <div class="bg bg--band" aria-hidden="true">
+      <img src="/images/home/tree-night-1524.webp" srcset="/images/home/tree-night-900.webp 900w, /images/home/tree-night-1524.webp 1524w" sizes="100vw" alt="" width="1524" height="500" loading="lazy" decoding="async" />
+    </div>
+    <div class="container">
+      <h2 class="title">Life is always speaking.<br /><em>Listen as often as you need.</em></h2>
+      <div class="ctas center-row">
+        <a href="#join" class="btn btn-primary">Become a founder</a>
+        <a href={appUrl('founders_close_free')} class="btn btn-outline">Start free</a>
+      </div>
+      <p class="close-note">{cap(word(freeDecks.length))} decks are free, and free readers get the same quality of reading, a few each day.</p>
     </div>
   </section>
 </Base>
@@ -95,16 +326,23 @@ const benefits = [
     const { products, first } = JSON.parse(plansEl.textContent || '{}');
     let product = first;
     let plan = 'annual';
-    const price = document.getElementById('price')!;
-    const per = document.getElementById('per')!;
     const hint = document.getElementById('hint')!;
     const HINTS: Record<string, string> = {
       wealspring: 'Secure checkout by Stripe. Use the email you sign in to Wealspring with, or the one you’d like to.',
       bundle: 'Secure checkout by Stripe. Use the email you sign in to Whisp and Wealspring with: premium goes to the account with that email in each app.',
     };
     const render = () => {
-      price.textContent = products[product][plan].amount;
-      per.textContent = `${products[product][plan].per} · cancel anytime`;
+      for (const key of Object.keys(products)) {
+        const p = products[key][plan];
+        const amount = document.querySelector<HTMLElement>(`[data-price="${key}"]`);
+        const per = document.querySelector<HTMLElement>(`[data-per="${key}"]`);
+        if (amount) amount.textContent = p.amount;
+        if (per) per.textContent = p.per;
+        const sub = document.querySelector<HTMLElement>(`[data-sub="${key}"]`);
+        if (sub) sub.textContent = plan === 'annual'
+          ? `About ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Math.floor(p.cents / 12) / 100)} a month, billed yearly`
+          : 'Billed monthly. Cancel anytime.';
+      }
       hint.textContent = HINTS[product];
     };
     const choose = (selector: string, btn: HTMLButtonElement) => {
@@ -163,57 +401,167 @@ const benefits = [
 
   // Places left, only once the number is worth showing.
   fetch('/api/founder-count').then((r) => r.json()).then((d) => {
-    const el = document.getElementById('spots')!;
     if (!d.available) return;
-    el.textContent = d.capReached ? 'Every founders place has been taken.'
+    const text = d.capReached ? 'Every founders place has been taken'
       : d.reveal ? `${d.remaining} of ${d.count + d.remaining} founders places left` : 'Founders places are open';
-    el.hidden = false;
+    document.querySelectorAll<HTMLElement>('[data-spots]').forEach((el) => { el.textContent = text; el.hidden = false; });
   }).catch(() => {});
 </script>
 
 <style>
-  .founders { padding: 160px 0 40px; }
-  .narrow { max-width: 760px; }
-  .founders h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 300; margin: 16px 0 12px; }
-  .founders h1 em { font-style: italic; color: var(--gold-light); }
-  .spots { color: var(--gold); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
-  .benefits { list-style: none; display: grid; gap: 24px; margin: 40px 0 48px; }
-  .benefits li { display: flex; gap: 16px; }
-  .glyph { color: var(--gold); padding-top: 4px; }
-  .benefits h2 { font-size: 1.35rem; color: var(--cream); margin-bottom: 4px; }
-  .benefits p { color: var(--cream-dim); }
-  .checkout {
-    border: 1px solid rgba(206, 166, 54, 0.3);
-    border-radius: 16px;
-    background: rgba(6, 7, 20, 0.85);
-    padding: 32px clamp(20px, 5vw, 40px);
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+  /* Shared (as the homepage) */
+  section { position: relative; }
+  .center { text-align: center; display: block; }
+  .small { font-size: 0.9rem; color: var(--cream-dim); }
+  .narrow { max-width: 820px; }
+  .title { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 300; color: var(--cream); text-align: center; margin: 14px 0 0; }
+  .title em { font-style: italic; color: var(--gold-light); }
+  .ctas { display: flex; flex-wrap: wrap; gap: 14px; }
+  .center-row { justify-content: center; }
+  .bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+  .bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bg::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(10, 16, 32, 0.94) 0%, rgba(10, 16, 32, 0.78) 42%, rgba(10, 16, 32, 0.25) 75%, rgba(10, 16, 32, 0.35) 100%),
+      linear-gradient(180deg, rgba(10, 16, 32, 0.5) 0%, transparent 25%, transparent 70%, var(--navy) 100%);
   }
-  .products { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bg--band::after { background: linear-gradient(180deg, var(--navy) 0%, rgba(10, 16, 32, 0.8) 20%, rgba(10, 16, 32, 0.86) 80%, var(--navy) 100%); }
+  .hero > .container, .band > .container, .close > .container { position: relative; z-index: 1; }
+
+  /* Hero */
+  .hero { min-height: 92vh; display: flex; align-items: center; padding: 140px 0 80px; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; width: 100%; }
+  .hero-copy { display: flex; flex-direction: column; gap: 22px; }
+  .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5rem); font-weight: 300; color: var(--cream); line-height: 1.08; }
+  .hero h1 em { font-style: italic; color: var(--gold-light); }
+  .hero-lead { font-family: var(--font-heading); font-size: clamp(1.15rem, 2vw, 1.4rem); font-style: italic; color: var(--cream); opacity: 0.88; max-width: 540px; line-height: 1.6; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  .hero-meta .spots { flex-basis: 100%; color: var(--cream-dim); letter-spacing: 0.1em; }
+  .fan { position: relative; height: 480px; --fx: 64px; }
+  .fan-card {
+    position: absolute; top: 50%; left: 50%; width: 190px; height: auto; aspect-ratio: 0.63; object-fit: cover; border-radius: 11px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(234, 193, 124, 0.25);
+  }
+  .f0 { transform: translate(calc(-50% - var(--fx) * 2), -44%) rotate(-18deg); }
+  .f1 { transform: translate(calc(-50% - var(--fx)), -50%) rotate(-9deg); z-index: 1; }
+  .f4 { transform: translate(calc(-50% + var(--fx)), -50%) rotate(9deg); z-index: 1; }
+  .f3 { transform: translate(calc(-50% + var(--fx) * 2), -44%) rotate(18deg); }
+  .f2 { transform: translate(-50%, -56%); z-index: 2; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(206, 166, 54, 0.3), 0 0 0 1px rgba(234, 193, 124, 0.45); }
+
+  /* Tally */
+  .tally { padding: 8px 0 calc(var(--section-pad) * 0.6); }
+  .tally-row { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid rgba(234, 193, 124, 0.2); border-radius: 18px; background: rgba(6, 7, 20, 0.6); }
+  .tally-row li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 12px; }
+  .tally-row li + li { border-left: 1px solid rgba(234, 193, 124, 0.14); }
+  .tally-row b { font-family: var(--font-heading); font-weight: 300; font-size: clamp(2.2rem, 5vw, 3.4rem); color: var(--gold-light); line-height: 1; }
+  .tally-row span { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cream-dim); }
+  .tally-note { text-align: center; margin-top: 22px; font-family: var(--font-heading); font-size: clamp(1.15rem, 2.2vw, 1.4rem); color: var(--cream-dim); }
+  .tally-note s { color: var(--cream); text-decoration-color: rgba(234, 193, 124, 0.7); }
+  .tally-note em { color: var(--gold-light); }
+
+  /* Decks */
+  .decks { padding: calc(var(--section-pad) * 0.5) 0 var(--section-pad); }
+  .lead-c { text-align: center; max-width: 660px; margin: 18px auto 0; color: var(--cream-dim); }
+  .deck-wall { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 16px; margin: 48px 0 28px; }
+  .deck-wall li { width: calc((100% - 5 * 16px) / 6); }
+  .deck-tile { display: flex; flex-direction: column; gap: 6px; }
+  .deck-tile img { width: 100%; height: auto; aspect-ratio: 0.6; object-fit: cover; border-radius: 9px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(234, 193, 124, 0.2); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+  .deck-tile:hover img { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(206, 166, 54, 0.2), 0 0 0 1px rgba(234, 193, 124, 0.45); }
+  .deck-name { font-family: var(--font-heading); font-size: 1.05rem; color: var(--cream); line-height: 1.2; margin-top: 6px; }
+  .deck-meta { font-size: 0.72rem; line-height: 1.5; color: var(--cream-dim); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .deck-meta b { font-weight: 600; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+
+  /* Compare band */
+  .band { padding: var(--section-pad) 0; overflow: hidden; }
+  .compare { margin-top: 44px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(234, 193, 124, 0.2); background: rgba(10, 16, 32, 0.7); backdrop-filter: blur(6px); }
+  .c-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+  .c-row > span { padding: 15px 20px; color: var(--cream-dim); border-top: 1px solid rgba(234, 193, 124, 0.1); }
+  .c-row > span:first-child { color: var(--cream); font-family: var(--font-heading); font-size: 1.12rem; }
+  .c-row > span.lit { color: var(--gold-light); background: rgba(206, 166, 54, 0.07); }
+  .c-head > span { border-top: none; font-size: 0.7rem !important; letter-spacing: 0.2em; text-transform: uppercase; font-family: var(--font-body) !important; }
+  .c-head > span.lit { color: var(--gold); }
+  .band-note { text-align: center; margin-top: 28px; color: var(--cream-dim); font-size: 0.95rem; }
+
+  /* Join */
+  .join { padding: var(--section-pad) 0 calc(var(--section-pad) * 0.6); scroll-margin-top: 60px; }
+  .spots-line { color: var(--gold); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 14px; }
+  .checkout { max-width: 860px; margin: 36px auto 0; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .plan-toggle { display: inline-flex; border: 1px solid var(--navy-border); border-radius: 999px; padding: 4px; background: rgba(6, 7, 20, 0.6); }
+  .plan-btn { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--cream-dim); padding: 9px 22px; border-radius: 999px; }
+  .plan-btn.active { background: rgba(206, 166, 54, 0.16); color: var(--gold-light); }
+  .save { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9fd3b0; }
+  .products { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+  .products.single { grid-template-columns: minmax(0, 420px); justify-content: center; }
   .product {
-    display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; font: inherit;
-    background: rgba(255, 255, 255, 0.03); border: 1px solid var(--navy-border); border-radius: 12px; padding: 14px 16px;
+    position: relative; display: flex; flex-direction: column; gap: 14px; text-align: left; cursor: pointer; font: inherit; color: inherit;
+    background: rgba(6, 7, 20, 0.75); border: 1px solid var(--navy-border); border-radius: 18px; padding: 28px 26px 26px;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   }
-  .product.active { border-color: rgba(206, 166, 54, 0.6); background: rgba(206, 166, 54, 0.08); }
-  .product-name { font-family: var(--font-heading); font-size: 1.2rem; color: var(--cream); }
-  .product-sub { font-size: 0.8rem; color: var(--cream-dim); }
-  @media (max-width: 480px) { .products { grid-template-columns: 1fr; } }
-  .plan-toggle { display: inline-flex; align-self: flex-start; border: 1px solid var(--navy-border); border-radius: 999px; padding: 4px; }
-  .plan-btn {
-    background: none; border: none; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 500;
-    color: var(--cream-dim); padding: 8px 18px; border-radius: 999px;
-  }
-  .plan-btn.active { background: rgba(206, 166, 54, 0.15); color: var(--gold-light); }
-  .price-row { display: flex; align-items: baseline; gap: 10px; }
-  .price { font-family: var(--font-heading); font-size: 3rem; color: var(--cream); line-height: 1; }
-  .per { color: var(--cream-dim); }
-  form { display: flex; flex-direction: column; gap: 8px; }
-  .fine { font-size: 0.82rem; color: rgba(200, 196, 184, 0.6); }
-  .manage { margin-top: 18px; }
-  .manage a { color: var(--gold-light); }
-  .error { min-height: 1.2em; font-size: 0.85rem; color: rgba(230, 120, 110, 0.95); }
-  .btn { justify-content: center; }
+  .product:hover { border-color: rgba(206, 166, 54, 0.4); }
+  .product.active { border-color: rgba(206, 166, 54, 0.75); background: rgba(206, 166, 54, 0.07); box-shadow: 0 0 60px rgba(206, 166, 54, 0.14); }
+  .p-flag { position: absolute; top: -11px; left: 24px; background: var(--gold); color: var(--navy); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+  .p-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .p-name { font-family: var(--font-heading); font-size: 1.45rem; color: var(--cream); }
+  .p-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--navy-border); flex-shrink: 0; }
+  .product.active .p-check { border-color: var(--gold); background: radial-gradient(circle, var(--gold) 0 5px, transparent 6px); }
+  .p-price { display: flex; align-items: baseline; gap: 6px; }
+  .p-price b { font-family: var(--font-heading); font-weight: 400; font-size: 2.8rem; color: var(--cream); line-height: 1; }
+  .p-price span { color: var(--cream-dim); }
+  .p-sub { font-size: 0.8rem; color: var(--cream-dim); margin-top: -8px; }
+  .p-list { list-style: none; display: grid; gap: 8px; border-top: 1px solid rgba(234, 193, 124, 0.12); padding-top: 14px; }
+  .p-list li { position: relative; padding-left: 22px; color: var(--cream-dim); font-size: 0.94rem; line-height: 1.45; }
+  .p-list li::before { content: '✦'; position: absolute; left: 0; color: var(--gold); font-size: 0.8rem; top: 2px; }
+  form { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  form .btn { min-width: min(100%, 360px); justify-content: center; font-size: 1rem; padding-top: 16px; padding-bottom: 16px; }
   .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+  .error { min-height: 1.2em; font-size: 0.85rem; color: rgba(230, 120, 110, 0.95); }
+  .fine { font-size: 0.82rem; color: rgba(200, 196, 184, 0.65); text-align: center; max-width: 560px; }
+  .manage { margin: 26px auto 0; }
+  .manage a { color: var(--gold-light); }
+
+  /* Promises */
+  .promises { padding: 0 0 var(--section-pad); }
+  .promise-grid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .promise-grid li { padding: 26px 24px; border-radius: 14px; border: 1px solid rgba(234, 193, 124, 0.14); background: rgba(255, 255, 255, 0.02); }
+  .promise-grid h3 { font-size: 1.4rem; font-weight: 400; color: var(--cream); margin: 8px 0 6px; }
+  .promise-grid p { color: var(--cream-dim); font-size: 0.95rem; }
+  .glyph { color: var(--gold); }
+
+  /* FAQ */
+  .faq { padding: 0 0 var(--section-pad); }
+  .faq .title { margin-bottom: 36px; }
+  .faq details { border-bottom: 1px solid var(--navy-border); padding: 18px 0; }
+  .faq summary { cursor: pointer; font-family: var(--font-heading); font-size: 1.3rem; color: var(--cream); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; color: var(--gold); font-family: var(--font-body); }
+  .faq details[open] summary::after { content: '–'; }
+  .faq details p { margin-top: 10px; color: var(--cream-dim); }
+
+  /* Close */
+  .close { padding: calc(var(--section-pad) * 1.1) 0; overflow: hidden; text-align: center; }
+  .close .ctas { margin-top: 32px; }
+  .close-note { margin-top: 16px; font-size: 0.9rem; color: var(--cream-dim); }
+
+  @media (max-width: 900px) {
+    .hero { min-height: 0; padding: 120px 0 40px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 8px; }
+    .bg::after { background: linear-gradient(180deg, rgba(10, 16, 32, 0.55) 0%, rgba(10, 16, 32, 0.82) 45%, var(--navy) 100%); }
+    .fan { height: 300px; --fx: 44px; }
+    .cta-price { display: none; }
+    .fan-card { width: 124px; }
+    .tally-row { grid-template-columns: repeat(2, 1fr); }
+    .tally-row li:nth-child(3) { border-left: none; }
+    .tally-row li:nth-child(n + 3) { border-top: 1px solid rgba(234, 193, 124, 0.14); }
+    .deck-wall { gap: 18px 12px; }
+    .deck-wall li { width: calc((100% - 2 * 12px) / 3); }
+    .c-row { grid-template-columns: 1.1fr 1fr 1fr; }
+    .c-row > span { padding: 12px 12px; font-size: 0.88rem; }
+    .c-row > span:first-child { font-size: 0.98rem; }
+    .products { grid-template-columns: 1fr; gap: 22px; }
+    .promise-grid { grid-template-columns: 1fr; gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .deck-tile img, .product { transition: none; }
+  }
 </style>
