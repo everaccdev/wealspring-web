@@ -199,6 +199,18 @@ export const DECKS: Deck[] = [
     free: false, lookupKey: "deck_ancestry_belonging",
     expansions: [],
   },
+  {
+    id: "the-sacred-many", name: "The Sacred Many", subtitle: "An oracle of myth, faith and the human journey", cards: 110,
+    cover: back("the-sacred-many"), samples: thumbs("the-sacred-many", ["the_world_tree", "the_bodhi_tree", "the_burning_bush"]),
+    free: false, lookupKey: "deck_the_sacred_many",
+    expansions: [],
+  },
+  {
+    id: "beasts-legends", name: "Beasts & Legends", subtitle: "Creatures of myth, folklore and the unexplained", cards: 92,
+    cover: back("beasts-legends"), samples: thumbs("beasts-legends", ["phoenix", "dragon", "kitsune"]),
+    free: false, lookupKey: "deck_beasts_legends",
+    expansions: [],
+  },
 ];
 
 export const deckById = (id: string) => DECKS.find((d) => d.id === id) || null;

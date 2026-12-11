@@ -337,9 +337,9 @@ import { appUrl } from '../lib/app';
   /* Decks */
   .decks { padding: var(--section-pad) 0; }
   .lead-c { text-align: center; max-width: 640px; margin: 18px auto 0; color: var(--cream-dim); }
-  /* Centred rows (8 + 7 on desktop, 5 x 3, then 3 x 5 on phones), so no deck sits alone on a last row. */
+  /* Twenty decks: rows of five (4 rows), then rows of four on phones (5 rows), so no deck sits alone on a last row. */
   .deck-wall { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 16px; margin: 52px 0 44px; }
-  .deck-wall li { width: calc((100% - 5 * 16px) / 6); }
+  .deck-wall li { width: calc((100% - 4 * 16px) / 5); }
   .deck-tile { display: flex; flex-direction: column; gap: 6px; }
   .deck-tile img { width: 100%; height: auto; aspect-ratio: 0.6; object-fit: cover; border-radius: 9px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(234, 193, 124, 0.2); transition: transform 0.3s ease, box-shadow 0.3s ease; }
   .deck-tile:hover img { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(206, 166, 54, 0.2), 0 0 0 1px rgba(234, 193, 124, 0.45); }
@@ -397,9 +397,6 @@ import { appUrl } from '../lib/app';
   .close .ctas { margin-top: 32px; }
   .close-note { margin-top: 16px; font-size: 0.9rem; color: var(--cream-dim, rgba(245,238,220,0.7)); }
 
-  @media (max-width: 1100px) {
-    .deck-wall li { width: calc((100% - 5 * 16px) / 6); }
-  }
   @media (max-width: 900px) {
     .hero { min-height: 0; padding: 120px 0 56px; }
     .hero-grid { grid-template-columns: 1fr; gap: 20px; }
@@ -412,7 +409,7 @@ import { appUrl } from '../lib/app';
     .q figcaption { font-size: 1.15rem; left: 12px; right: 12px; bottom: 12px; }
     .beat-grid { grid-template-columns: 1fr; gap: 16px; }
     .deck-wall { gap: 18px 12px; }
-    .deck-wall li { width: calc((100% - 2 * 12px) / 3); }
+    .deck-wall li { width: calc((100% - 3 * 12px) / 4); }
     .whisp-grid { grid-template-columns: 1fr; gap: 40px; }
     .duo-card img { width: 140px; }
     .duo-phone img { width: 200px; border-radius: 30px; }
