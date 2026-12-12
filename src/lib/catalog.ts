@@ -146,7 +146,7 @@ export const DECKS: Deck[] = [
     ],
   },
   {
-    id: "sacred-messengers", name: "Angels & Sacred Messengers", subtitle: "Archangels, guardians and holy messengers", cards: 40,
+    id: "sacred-messengers", name: "Angels & Sacred Messengers", subtitle: "Archangels, guardians and holy messengers", cards: 41,
     cover: back("sacred-messengers"), samples: thumbs("sacred-messengers", ["archangel_michael", "the_guardian_angel", "the_white_feather"]),
     free: false, lookupKey: "deck_sacred_messengers",
     expansions: [],
